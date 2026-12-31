@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+dist/
+installer/
+*.bak
+*bak
+*.spec
+.venv/
+config.json
+_*.py
+_tools/
