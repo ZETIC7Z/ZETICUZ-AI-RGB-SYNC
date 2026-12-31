@@ -14,12 +14,13 @@ import colorsys
 import ctypes
 import math
 import os
+import random
 import sys
 import time
 import tkinter as tk
 from ctypes import wintypes
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 u32 = ctypes.windll.user32
 
@@ -247,6 +248,31 @@ class WallpaperWidget:
         self._items["truss_r_gl"] = c.create_line(X(0.505), Y(0.124), X(0.835), Y(0.124), fill="", width=max(6, int(h * 0.009)), capstyle="round")
         self._items["truss_r_co"] = c.create_line(X(0.505), Y(0.124), X(0.835), Y(0.124), fill="", width=max(2, int(h * 0.003)), capstyle="round")
 
+        # 2b. Realistic Small Rising Club Smoke / CO2 Fog Plumes from Below (pre-rendered soft RGBA sprites -> 60 FPS!)
+        self._smoke_photos = []
+        self._items["smokes"] = []
+        for sz, alpha_max, tint in ((int(w * 0.13), 46, (185, 205, 235)), (int(w * 0.10), 40, (215, 190, 230)), (int(w * 0.15), 36, (175, 215, 225))):
+            sp = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(sp)
+            sd.ellipse((sz * 0.22, sz * 0.28, sz * 0.78, sz * 0.78), fill=(*tint, alpha_max))
+            sd.ellipse((sz * 0.34, sz * 0.20, sz * 0.72, sz * 0.68), fill=(*tint, int(alpha_max * 0.85)))
+            sp = sp.filter(ImageFilter.GaussianBlur(max(4, sz * 0.14)))
+            self._smoke_photos.append(ImageTk.PhotoImage(sp))
+
+        # 6 small rising fog puffs drifting up from behind the lower DJ booth & speaker edges
+        smoke_starts = [0.20, 0.31, 0.45, 0.56, 0.69, 0.80]
+        for si, sx_n in enumerate(smoke_starts):
+            ph = self._smoke_photos[si % len(self._smoke_photos)]
+            sy_n = 0.74 - (si % 3) * 0.09
+            sid = c.create_image(X(sx_n), Y(sy_n), image=ph)
+            self._items["smokes"].append({
+                "id": sid, "x": sx_n, "y": sy_n,
+                "vy": random.uniform(0.022, 0.042),
+                "vx": random.uniform(-0.010, 0.010),
+                "phase": random.uniform(0.0, 6.28),
+                "base_x": sx_n,
+            })
+
         # 3. 6 Overhead moving-head club laser fans (open dual neon rays + white-hot core + glowing lens)
         fixtures = [
             (0.228, 0.258), (0.330, 0.258), (0.433, 0.258),
@@ -334,38 +360,67 @@ class WallpaperWidget:
         self._items["xfader"] = c.create_rectangle(X(0.596), Y(0.691), X(0.604), Y(0.698), fill="#FFFFFF", outline="#00E5FF", width=1)
 
         # 7. DETAILED ALIENWARE 17 R3 ON LEFT SIDE OF DJ TABLE (Matching User's Exact Photo!)
-        # 7a. Live DJ Software Screen (ZETICUZ DJ PRO + Dual Waveforms + Track Playlist)
+        # 7a. Authentic VirtualDJ / Serato Mixing Software Screen (Dual Virtual Decks + Center Waveforms + Crate Sidebar + Playlist!)
         sx0, sy0, sx1, sy1 = X(0.255), Y(0.526), X(0.391), Y(0.656)
         sw_s, sh_s = sx1 - sx0, sy1 - sy0
-        c.create_rectangle(sx0, sy0, sx1, sy1, fill="#06090F", outline="#1E293B", width=1)
-        c.create_rectangle(sx0, sy0, sx1, sy0 + sh_s * 0.14, fill="#0F172A", outline="")
+        c.create_rectangle(sx0, sy0, sx1, sy1, fill="#081020", outline="#1E3A5F", width=1)
+        # Top toolbar bar
+        c.create_rectangle(sx0, sy0, sx1, sy0 + sh_s * 0.12, fill="#0F1C34", outline="")
         self._items["dj_hdr"] = c.create_text(
-            sx0 + 5, sy0 + sh_s * 0.07, anchor="w", text="ZETICUZ DJ PRO · 128 BPM",
-            fill="#F43F5E", font=("Consolas", max(6, int(sh_s * 0.085)), "bold")
+            sx0 + 4, sy0 + sh_s * 0.06, anchor="w", text="ZETICUZ DJ · 128 BPM · SYNC",
+            fill="#38BDF8", font=("Consolas", max(5, int(sh_s * 0.075)), "bold")
         )
+        # Left & Right Virtual Spinning Deck Platter Circles (exact Serato/VirtualDJ white/blue deck wheels!)
+        dr = sh_s * 0.145
+        dl_x, dl_y = sx0 + sw_s * 0.15, sy0 + sh_s * 0.31
+        dr_x, dr_y = sx0 + sw_s * 0.85, sy0 + sh_s * 0.31
+        c.create_oval(dl_x - dr, dl_y - dr, dl_x + dr, dl_y + dr, fill="#DCE8F8", outline="#38BDF8", width=2)
+        c.create_oval(dl_x - dr * 0.32, dl_y - dr * 0.32, dl_x + dr * 0.32, dl_y + dr * 0.32, fill="#0F172A", outline="#38BDF8", width=1)
+        c.create_oval(dr_x - dr, dr_y - dr, dr_x + dr, dr_y + dr, fill="#DCE8F8", outline="#F43F5E", width=2)
+        c.create_oval(dr_x - dr * 0.32, dr_y - dr * 0.32, dr_x + dr * 0.32, dr_y + dr * 0.32, fill="#0F172A", outline="#F43F5E", width=1)
+        self._items["vdeck_l"] = (dl_x, dl_y, dr, c.create_line(dl_x, dl_y, dl_x + dr * 0.9, dl_y, fill="#0284C7", width=2))
+        self._items["vdeck_r"] = (dr_x, dr_y, dr, c.create_line(dr_x, dr_y, dr_x + dr * 0.9, dr_y, fill="#E11D48", width=2))
+        # Mini green vertical level meters next to virtual decks
+        self._items["scr_vu_l"] = c.create_rectangle(sx0 + sw_s * 0.28, sy0 + sh_s * 0.20, sx0 + sw_s * 0.30, sy0 + sh_s * 0.44, fill="#22C55E", outline="")
+        self._items["scr_vu_r"] = c.create_rectangle(sx0 + sw_s * 0.70, sy0 + sh_s * 0.20, sx0 + sw_s * 0.72, sy0 + sh_s * 0.44, fill="#22C55E", outline="")
+
+        # Center Scrolling Dual Waveforms between the two virtual decks + mini EQ/FX mixer tools below
         self._items["wf_a"] = []
         self._items["wf_b"] = []
-        n_wf = 22
-        wf_w = (sw_s - 8) / n_wf
-        wy_a = sy0 + sh_s * 0.25
-        wy_b = sy0 + sh_s * 0.40
+        n_wf = 14
+        wf_x0 = sx0 + sw_s * 0.32
+        wf_w = (sw_s * 0.36) / n_wf
+        wy_a = sy0 + sh_s * 0.23
+        wy_b = sy0 + sh_s * 0.35
         for i in range(n_wf):
-            wx0 = sx0 + 4 + i * wf_w
+            wx0 = wf_x0 + i * wf_w
             wx1 = wx0 + max(1.5, wf_w * 0.72)
             self._items["wf_a"].append(c.create_rectangle(wx0, wy_a - 2, wx1, wy_a + 2, fill="#00E5FF", outline=""))
-            self._items["wf_b"].append(c.create_rectangle(wx0, wy_b - 2, wx1, wy_b + 2, fill="#FF2A85", outline=""))
-        c.create_line(sx0 + sw_s * 0.5, sy0 + sh_s * 0.16, sx0 + sw_s * 0.5, sy0 + sh_s * 0.48, fill="#FFFFFF", width=1)
+            self._items["wf_b"].append(c.create_rectangle(wx0, wy_b - 2, wx1, wy_b + 2, fill="#4ADE80", outline=""))
+        c.create_line(sx0 + sw_s * 0.50, sy0 + sh_s * 0.14, sx0 + sw_s * 0.50, sy0 + sh_s * 0.44, fill="#FFFFFF", width=1)
+        # Mini mixer tool indicator bar (CUE / LOOP / FX / SYNC pills)
+        for bi, bcol in enumerate(("#38BDF8", "#22C55E", "#FACC15", "#F43F5E")):
+            bx = sx0 + sw_s * (0.34 + bi * 0.085)
+            c.create_rectangle(bx, sy0 + sh_s * 0.44, bx + sw_s * 0.065, sy0 + sh_s * 0.48, fill=bcol, outline="")
 
+        # Bottom Half: Left Crate Tree Sidebar + Right Multi-Column Track Browser (with bright blue active row!)
         py0 = sy0 + sh_s * 0.51
+        split_x = sx0 + sw_s * 0.24
+        c.create_rectangle(sx0 + 2, py0, split_x - 1, sy1 - 2, fill="#0B1528", outline="#1E3A5F", width=1)
+        f_cr = ("Consolas", max(4, int(sh_s * 0.055)))
+        for ci, cname in enumerate(("CRATES", "> NYE 2027", "> DISCO", "> TRAP", "> CLUB", "> BASS")):
+            c.create_text(sx0 + 4, py0 + 5 + ci * ((sy1 - py0 - 6) / 6.0), anchor="w", text=cname,
+                          fill="#38BDF8" if ci == 0 else "#64748B", font=f_cr)
+
         row_h = (sy1 - py0 - 3) / len(DJ_PLAYLIST)
         self._items["pl_rows"] = []
         self._items["pl_txts"] = []
-        f_pl = ("Consolas", max(5, int(row_h * 0.68)))
+        f_pl = ("Consolas", max(4, int(row_h * 0.62)))
         for idx, (num, title, bpm, key) in enumerate(DJ_PLAYLIST):
             ry0 = py0 + idx * row_h
             ry1 = ry0 + row_h - 1
-            bg_r = c.create_rectangle(sx0 + 3, ry0, sx1 - 3, ry1, fill="#0D1420" if idx % 2 == 0 else "#090E17", outline="")
-            tx = c.create_text(sx0 + 6, (ry0 + ry1) * 0.5, anchor="w", text=f"{num} {title[:18]}  {bpm}", fill="#94A3B8", font=f_pl)
+            bg_r = c.create_rectangle(split_x + 1, ry0, sx1 - 2, ry1, fill="#0D1930" if idx % 2 == 0 else "#091224", outline="")
+            tx = c.create_text(split_x + 4, (ry0 + ry1) * 0.5, anchor="w", text=f"{title[:13]} {bpm} {key}", fill="#94A3B8", font=f_pl)
             self._items["pl_rows"].append(bg_r)
             self._items["pl_txts"].append(tx)
 
@@ -638,15 +693,38 @@ class WallpaperWidget:
                 c.itemconfigure(self._items[gl_k], fill="#111827")
                 c.itemconfigure(self._items[co_k], fill="")
 
-        # Laptop DJ Software Screen
-        c.itemconfigure(self._items["dj_hdr"], text=f"ZETICUZ DJ PRO · {bpm} BPM · {sec}",
-                        fill=_nhex(c_pwr, 1.0, core_white=0.25) if _lum(c_pwr) > 0.12 else "#F43F5E")
-        self._wave_scroll = (self._wave_scroll + dt * (6.0 + bpm / 30.0)) % 16.0
+        # Animate Realistic Small Rising Club Smoke Puffs from Below!
+        smoke_boost = 1.0 + 1.35 * max(kick_on, bass * 0.6)
+        for sm in self._items.get("smokes", []):
+            sm["y"] -= sm["vy"] * smoke_boost * dt
+            sm["x"] += (sm["vx"] + math.sin(t * 0.9 + sm["phase"]) * 0.008) * dt
+            if sm["y"] < 0.44:
+                sm["y"] = random.uniform(0.73, 0.78)
+                sm["x"] = sm["base_x"] + random.uniform(-0.04, 0.04)
+                sm["vy"] = random.uniform(0.022, 0.044)
+            c.coords(sm["id"], sm["x"] * w, sm["y"] * h)
+
+        # Laptop VirtualDJ / Serato Mixing Software Screen
+        c.itemconfigure(self._items["dj_hdr"], text=f"ZETICUZ DJ · {bpm} BPM · {sec}",
+                        fill=_nhex(c_pwr, 1.0, core_white=0.30) if _lum(c_pwr) > 0.12 else "#38BDF8")
+        # Spin virtual deck needles + bounce screen VU bars
+        dl_x, dl_y, dr_v, nl_id = self._items["vdeck_l"]
+        dr_x, dr_y, _, nr_id = self._items["vdeck_r"]
+        c.coords(nl_id, dl_x, dl_y, dl_x + math.cos(self._platter_l) * dr_v * 0.9, dl_y + math.sin(self._platter_l) * dr_v * 0.9)
+        c.coords(nr_id, dr_x, dr_y, dr_x + math.cos(self._platter_r) * dr_v * 0.9, dr_y + math.sin(self._platter_r) * dr_v * 0.9)
         sh_s = (0.656 - 0.526) * h
         sy0 = 0.526 * h
-        wy_a = sy0 + sh_s * 0.25
-        wy_b = sy0 + sh_s * 0.40
-        max_amp = sh_s * 0.068
+        sx0_s = 0.255 * w
+        sw_s = (0.391 - 0.255) * w
+        vu_bot = sy0 + sh_s * 0.44
+        vu_h = sh_s * 0.24
+        c.coords(self._items["scr_vu_l"], sx0_s + sw_s * 0.28, vu_bot - vu_h * max(0.12, kick), sx0_s + sw_s * 0.30, vu_bot)
+        c.coords(self._items["scr_vu_r"], sx0_s + sw_s * 0.70, vu_bot - vu_h * max(0.12, snare), sx0_s + sw_s * 0.72, vu_bot)
+
+        self._wave_scroll = (self._wave_scroll + dt * (6.0 + bpm / 30.0)) % 16.0
+        wy_a = sy0 + sh_s * 0.23
+        wy_b = sy0 + sh_s * 0.35
+        max_amp = sh_s * 0.055
         col_a = _nhex(c_kl, 1.0) if _lum(c_kl) > 0.06 else "#1E293B"
         col_b = _nhex(c_kr, 1.0) if _lum(c_kr) > 0.06 else "#1E293B"
         for i in range(len(self._items["wf_a"])):
@@ -665,8 +743,7 @@ class WallpaperWidget:
             self._track_idx = (self._track_idx + 1) % len(DJ_PLAYLIST)
         for idx, (bg_r, tx) in enumerate(zip(self._items["pl_rows"], self._items["pl_txts"])):
             if idx == self._track_idx:
-                r_p, g_p, b_p = _neon_rgb(c_pad, 0.35) if _lum(c_pad) > 0.1 else (30, 41, 59)
-                c.itemconfigure(bg_r, fill=f"#{r_p:02x}{g_p:02x}{b_p:02x}")
+                c.itemconfigure(bg_r, fill="#1D4ED8")
                 c.itemconfigure(tx, fill="#FFFFFF")
             else:
                 c.itemconfigure(bg_r, fill="#0D1420" if idx % 2 == 0 else "#090E17")

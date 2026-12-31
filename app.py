@@ -32,7 +32,7 @@ from sim3d import Sim3D
 from wallpaper_widget import WallpaperWidget
 
 APP_NAME = "ZETICUZ AI RGB SYNC"
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.4"
 IPC_PORT = 47829
 
 if getattr(sys, "frozen", False):
