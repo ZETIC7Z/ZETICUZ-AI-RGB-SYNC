@@ -214,6 +214,10 @@ class AudioSyncAnalyzer:
         self.sync_is_default = True
         self.device_offsets: dict = {}
         self._probed_default_name: str | None = None
+        self.pan = 0.0
+        self.pan_hit = 0.0
+        self._l_env = 0.0
+        self._r_env = 0.0
         self._probe_thread = None
 
     @staticmethod
@@ -271,6 +275,7 @@ class AudioSyncAnalyzer:
         period = 60.0 / max(60, min(200, self.bpm))
         return {
             "beat": self.beat,
+            "pan": self.pan, "pan_hit": self.pan_hit,
             "kick_n": self.kick_n, "kick_v": self.kick_v,
             "snare_n": self.snare_n, "snare_v": self.snare_v,
             "hihat_n": self.hihat_n, "hihat_v": self.hihat_v,
@@ -362,11 +367,16 @@ class AudioSyncAnalyzer:
         self._agc_peaks[key] = pk
         return min(1.0, (clean / pk) * (0.72 + 0.28 * self.sensitivity))
 
-    def process_pcm_block(self, mono_samples: np.ndarray, rate: int, now_t: float | None = None):
+    def process_pcm_block(self, mono_samples: np.ndarray, rate: int, now_t: float | None = None, lr=None):
         """Feed a block of float32 mono PCM (-1..1) into the 5-instrument SuperFlux DSP."""
         if now_t is None:
             now_t = time.perf_counter()
         self._configure_fft(rate)
+        if lr is not None:
+            self._l_env = max(float(lr[0]), self._l_env * 0.80)
+            self._r_env = max(float(lr[1]), self._r_env * 0.80)
+            tot = self._l_env + self._r_env
+            self.pan = (self._r_env - self._l_env) / tot if tot > 1e-4 else 0.0
 
         L = len(mono_samples)
         if L >= self._fft_n:
@@ -531,6 +541,9 @@ class AudioSyncAnalyzer:
             self._last_hat_t = now_t
         else:
             self.hihat_onset *= 0.56
+
+        if self.kick_onset == 1.0 or self.snare_onset == 1.0 or self.hihat_onset == 1.0:
+            self.pan_hit = self.pan
 
         # Stem De-bleeding: duck vocal sustain during sharp snare cracks & duck bass during kick transient
         if self.snare_onset > 0.55 and raw_vocal < snare_crack_only * 1.6:
@@ -798,9 +811,12 @@ class AudioSyncAnalyzer:
                     for bi in range(blocks):
                         data = stream.read(hop, exception_on_overflow=False)
                         samples = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0
+                        lrv = None
                         if ch > 1:
-                            samples = samples.reshape(-1, ch).mean(axis=1)
-                        self.process_pcm_block(samples, rate, t_end - (blocks - 1 - bi) * hop / rate)
+                            s2 = samples.reshape(-1, ch)
+                            lrv = (float(np.sqrt(np.mean(s2[:, 0] ** 2))), float(np.sqrt(np.mean(s2[:, 1] ** 2))))
+                            samples = s2.mean(axis=1)
+                        self.process_pcm_block(samples, rate, t_end - (blocks - 1 - bi) * hop / rate, lrv)
             except Exception as e:
                 self.active_device_name = f"Audio standby ({type(e).__name__})"
                 time.sleep(0.6)

@@ -6,7 +6,7 @@
 
 **AI beat-synced RGB lighting + live 3D simulator + Pro EQ — hand-built for the Alienware 17 R3**
 
-![version](https://img.shields.io/badge/version-1.0.0-e11d48) ![platform](https://img.shields.io/badge/Windows-10%2F11-0b0f13) ![license](https://img.shields.io/badge/license-MIT-green)
+![version](https://img.shields.io/badge/version-1.1.0-e11d48) ![platform](https://img.shields.io/badge/Windows-10%2F11-0b0f13) ![license](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
@@ -26,7 +26,7 @@ The app talks to the lighting controller **directly over USB HID** — no Alienw
 ## ✨ Features
 
 - **AI Music Sync** — 5-instrument SuperFlux analysis (kick / bass / vocal / snare / hi-hat), BPM tracking, VERSE / GROOVE / DROP detection, latency-compensated for Bluetooth speakers (adjustable *Light↔Sound Delay* slider, saved per speaker).
-- **10 music styles** incl. Cinematic Lava, Bass Drop Explosion (touchpad = main bass), Beat Dancer, Spectre Pulse…
+- **12 music styles** incl. **Stereo Jump Dancer** (true left/right ping-pong — only the side the sound is on lights up) and **Drone Show** (light formations that fly into place on every beat), plus Cinematic Lava, Bass Drop Explosion (touchpad = main bass), Beat Dancer, Spectre Pulse…
 - **36 presets, 31 motion shaders**, reactive typing, screen ambilight, CPU/RAM heat gauge, per-app profiles.
 - **Realistic 3D laptop simulator** with your ZETICUZ logo on the screen — in the app **and** as a **live desktop wallpaper widget**.
 - **Pro Equalizer** (system-wide via Equalizer APO): Disco Club Blast, Bass Drop Pro, Bluetooth Speaker Boost… 10-band + anti-clipping pre-gain.
@@ -34,7 +34,7 @@ The app talks to the lighting controller **directly over USB HID** — no Alienw
 
 ## 🔁 Reinstall after formatting Windows
 
-1. Download **`ZETICUZ-AI-RGB-SYNC-Setup-v1.0.0.exe`** from the [Releases](../../releases) page and run it.
+1. Download **`ZETICUZ-AI-RGB-SYNC-Setup-v1.1.0.exe`** from the [Releases](../../releases) page and run it.
    Default path: `C:\Program Files\ZETICUZ AI RGB SYNC` · a **Desktop launcher** is created automatically · optional start-with-Windows.
 2. *(Pro EQ only)* install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), then select your speaker in its *Configurator*.
 3. *(Bluetooth speaker has no sound?)* run `tools\Fix_Bluetooth_Audio.bat` once as admin.

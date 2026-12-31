@@ -17,7 +17,16 @@ ALIENWARE_17R3_ZONES = [
     {"id": 10, "label": "R-Strip",  "name": "Right Side Strip",  "mask": 0x001000, "pos": 1.00, "group": "chassis"},
 ]
 
+DRONE_FORMS = [
+    ("SPINE", {3, 4, 5, 6, 7}), ("TWIN TOWERS", {0, 1, 9, 10}), ("VEE", {0, 2, 4, 8, 10}),
+    ("WINGS", {0, 1, 2, 8, 9, 10}), ("CROSS", {2, 3, 4, 8}), ("FRAME", {0, 1, 4, 9, 10}),
+    ("ARROW LEFT", {0, 1, 2, 3, 4}), ("ARROW RIGHT", {3, 4, 8, 9, 10}), ("CROWN", {2, 5, 6, 7, 8}),
+    ("RING", {1, 2, 3, 8, 9}),
+]
+
 MUSIC_STYLES = [
+    ("stereo_dance",    "Stereo Jump Dancer (Left/Right Ping-Pong)"),
+    ("drone_show",      "Drone Show (Light Formations on Every Beat)"),
     ("cinematic_lava",  "Cinematic Lava & Beat Flow AI (SignalRGB Style)"),
     ("smart_orchestra", "Smart 5-Instrument Stage (AI Director)"),
     ("piano_pitch",     "Melodic Pitch & Beat Tracker"),
@@ -850,6 +859,88 @@ class EffectRenderer:
         else:
             energy = 0.5
 
+        # --- Stereo Jump Dancer & Drone Show choreography (zone-set physics) ---
+        if mode == "music_sync" and music_style in ("stereo_dance", "drone_show"):
+            nzs = n_zones
+            if not hasattr(self, "_zenv"):
+                self._zenv = [0.0] * nzs
+                self._ztau = [0.06] * nzs
+                self._zhue = [0.0] * nzs
+                self._form_idx = 0
+                self._pp = 1
+                self._sd_hue = 0.05
+                self._last_side = 1
+                self._cur_set = {3}
+            pan = float(stems.get("pan_hit", 0.0))
+            period = 60.0 / max(60, min(200, stems.get("bpm", 120)))
+            for i in range(nzs):
+                self._zenv[i] *= math.exp(-dt / self._ztau[i])
+            if music_style == "stereo_dance":
+                self.active_flow_name = "STEREO JUMP L/R"
+                if kick_hit or snare_hit:
+                    if abs(pan) > 0.22:
+                        side = 1 if pan > 0 else -1
+                    else:
+                        self._pp = -self._pp
+                        side = self._pp
+                    self._last_side = side
+                    self._sd_hue = (self._sd_hue + 0.19 + random.random() * 0.14) % 1.0
+                    on = (10, 9, 8) if side > 0 else (0, 1, 2)
+                    off = (0, 1, 2) if side > 0 else (10, 9, 8)
+                    self._cur_set = set(on)
+                    for i in off + (3, 5, 6, 7):
+                        self._ztau[i] = 0.035
+                        self._zenv[i] *= 0.10
+                    for k, i in enumerate(on):
+                        self._zenv[i] = max(self._zenv[i], 1.0 - 0.10 * k)
+                        self._ztau[i] = 0.20 if kick_hit else 0.13
+                        self._zhue[i] = (self._sd_hue + 0.05 * k + (0.5 if (snare_hit and not kick_hit) else 0.0)) % 1.0
+                    if kick_hit:
+                        # touchpad = main bass light on every kick
+                        self._zenv[4] = 1.0
+                        self._ztau[4] = 0.22
+                        self._zhue[4] = (self._sd_hue + 0.5) % 1.0
+                        if section == "DROP":
+                            for i in (5, 6, 7):
+                                self._zenv[i] = 1.0
+                                self._ztau[i] = 0.18
+                                self._zhue[i] = self._sd_hue
+                if hat_hit:
+                    zs = (10, 9, 8) if self._last_side > 0 else (0, 1, 2)
+                    zz = random.choice(zs)
+                    self._zenv[zz] = max(self._zenv[zz], 0.9)
+                    self._ztau[zz] = 0.07
+                    self._zhue[zz] = (self._sd_hue + 0.5) % 1.0
+            else:
+                if kick_hit:
+                    if section == "DROP" and random.random() < 0.5:
+                        self._form_idx = random.randrange(len(DRONE_FORMS))
+                    else:
+                        self._form_idx = (self._form_idx + 1) % len(DRONE_FORMS)
+                    name, zset = DRONE_FORMS[self._form_idx]
+                    self.active_flow_name = "DRONE: " + name
+                    self._cur_set = set(zset)
+                    self._sd_hue = (self._sd_hue + 0.173) % 1.0
+                    for i in range(nzs):
+                        if i in zset:
+                            self._zenv[i] = 1.0
+                            self._ztau[i] = period * 0.55
+                            self._zhue[i] = (self._sd_hue + 0.02 * (i % 3)) % 1.0
+                        else:
+                            self._ztau[i] = 0.07
+                elif snare_hit:
+                    self._sd_hue = (self._sd_hue + 0.5) % 1.0
+                    for i in self._cur_set:
+                        if i < nzs:
+                            self._zenv[i] = 1.0
+                            self._zhue[i] = (self._sd_hue + 0.02 * (i % 3)) % 1.0
+                if hat_hit and self._cur_set:
+                    zz = random.choice(sorted(self._cur_set))
+                    if zz < nzs:
+                        self._zenv[zz] = 1.0
+                        self._zhue[zz] = (self._sd_hue + 0.5) % 1.0
+                        self._ztau[zz] = max(self._ztau[zz], 0.09)
+
         # --- Per-Zone Pixel Shader Evaluation ---
         out = []
         scanner_beam = 0.5 + 0.5 * math.sin(phase_t * 2.5)
@@ -1204,6 +1295,10 @@ class EffectRenderer:
                                 col = lerp_rgb(col, lb_col, min(0.92, beat_p * 0.85))
                         elif self._beat_pop > 0.15:
                             col = add_rgb(col, vivid_hsv(self._base_hue, 0.80, 1.0), self._beat_pop * 0.42)
+
+                elif music_style in ("stereo_dance", "drone_show"):
+                    zv = self._zenv[idx] if hasattr(self, "_zenv") else 0.0
+                    col = vivid_hsv(self._zhue[idx], 0.96, min(1.0, zv * 1.08)) if zv > 0.04 else (0, 0, 0)
 
                 elif music_style == "smart_orchestra":
                     # Flowing ambient silk underglow (18%) + 5 isolated instrument stems + Power Button!
