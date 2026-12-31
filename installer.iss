@@ -1,6 +1,6 @@
 ; ZETICUZ AI RGB SYNC installer (Inno Setup 6)
 #define AppName "ZETICUZ AI RGB SYNC"
-#define AppVer "1.2.1"
+#define AppVer "1.3.1"
 [Setup]
 AppId={{7B1E2F4A-5C3D-4E6F-9A8B-5E71C0020001}
 AppName={#AppName}

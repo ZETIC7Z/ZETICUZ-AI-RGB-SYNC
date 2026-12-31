@@ -6,7 +6,7 @@
 
 **AI beat-synced RGB lighting + live 3D simulator + Pro EQ — hand-built for the Alienware 17 R3**
 
-![version](https://img.shields.io/badge/version-1.2.1-e11d48) ![platform](https://img.shields.io/badge/Windows-10%2F11-0b0f13) ![license](https://img.shields.io/badge/license-MIT-green)
+![version](https://img.shields.io/badge/version-1.3.1-e11d48) ![platform](https://img.shields.io/badge/Windows-10%2F11-0b0f13) ![license](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
@@ -34,7 +34,7 @@ The app talks to the lighting controller **directly over USB HID** — no Alienw
 
 ## 🔁 Reinstall after formatting Windows
 
-1. Download **`ZETICUZ-AI-RGB-SYNC-Setup-v1.2.1.exe`** from the [Releases](../../releases) page and run it.
+1. Download **`ZETICUZ-AI-RGB-SYNC-Setup-v1.3.1.exe`** from the [Releases](../../releases) page and run it.
    Default path: `C:\Program Files\ZETICUZ AI RGB SYNC` · a **Desktop launcher** is created automatically · optional start-with-Windows.
 2. *(Pro EQ only)* install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), then select your speaker in its *Configurator*.
 3. *(Bluetooth speaker has no sound?)* run `tools\Fix_Bluetooth_Audio.bat` once as admin.

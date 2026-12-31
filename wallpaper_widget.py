@@ -1,14 +1,16 @@
-"""60 FPS Photorealistic DJ Club Booth & Alienware 17 R3 Live Desktop Wallpaper.
+"""60 FPS Photorealistic DJ Club Booth & Detailed Alienware 17 R3 Live Desktop Wallpaper (v1.3.0).
 
-Steady front-on club stage (pre-rendered base plate) with native 60 FPS vector
-overlays synced directly to all 11 AlienFX zones + live audio stems:
-  - 6 overhead moving-head club laser beams & bar strobe washes
-  - 6 bass-pulsing speaker woofer rings + 4 horn glows (synced to Pad/Bass)
-  - Pro dual-deck DJ mixer: spinning jog platters, live 4-ch VU meters & crossfader
-  - Left-side Alienware 17 R3: live 11-zone RGB (incl. twin front-lip strips) +
-    live scrolling DJ playlist & dual waveform screen
-  - Full-width 11-segment DJ booth front LED bar
+Features:
+  - Perceptual Neon Color Engine (_neon): zero muddy brown, pure glowing club neon with white-hot cores
+  - Detailed Alienware 17 R3 on DJ table: individual dark keycaps with neon backlit grid & visible
+    backlit key letters, glowing ALIENWARE hinge logo, Alienhead Power Button, recessed Touchpad
+    with physical left/right buttons, and dual neon front-lip Tron strips
+  - Twin 3-stack PA speaker towers: Left strictly synced to L-Strip, Right strictly synced to R-Strip
+  - 6 overhead moving-head club laser fans + truss strobe bar
+  - Spinning dual-deck DJ controller platters, live 4-ch VU meters & stereo crossfader
+  - Live ZETICUZ DJ PRO laptop screen (scrolling dual waveforms, BPM & DJ playlist)
 """
+import colorsys
 import ctypes
 import math
 import os
@@ -46,42 +48,57 @@ def _find_workerw() -> int:
     return out[0] if out else 0
 
 
-def _hex(rgb, scale=1.0, floor=0) -> str:
-    r = max(floor, min(255, int(rgb[0] * scale)))
-    g = max(floor, min(255, int(rgb[1] * scale)))
-    b = max(floor, min(255, int(rgb[2] * scale)))
-    return f"#{r:02x}{g:02x}{b:02x}"
-
-
-def _mix(c1, c2, t: float):
-    t = max(0.0, min(1.0, t))
-    return (
-        int(c1[0] + (c2[0] - c1[0]) * t),
-        int(c1[1] + (c2[1] - c1[1]) * t),
-        int(c1[2] + (c2[2] - c1[2]) * t),
-    )
-
-
 def _lum(c) -> float:
     return max(c[0], c[1], c[2]) / 255.0
 
 
+def _neon_rgb(c, boost: float = 1.0, core_white: float = 0.0) -> tuple[int, int, int]:
+    """Converts any lit hardware RGB into crisp, vivid, zero-mud nightclub neon."""
+    v = max(c[0], c[1], c[2]) / 255.0
+    if v < 0.05:
+        return (0, 0, 0)
+    h, s, _ = colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
+    # Lock saturation high (never muddy brown/grey) and perceptually lift luminance
+    s_n = max(0.0, min(1.0, (0.94 if s > 0.15 else s) * (1.0 - core_white * 0.55)))
+    v_n = min(1.0, (0.44 + 0.56 * (v ** 0.58)) * boost)
+    r, g, b = colorsys.hsv_to_rgb(h, s_n, v_n)
+    if core_white > 0.0:
+        r = r + (1.0 - r) * core_white
+        g = g + (1.0 - g) * core_white
+        b = b + (1.0 - b) * core_white
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
+def _nhex(c, boost: float = 1.0, core_white: float = 0.0) -> str:
+    r, g, b = _neon_rgb(c, boost, core_white)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 DJ_PLAYLIST = [
-    ("01", "ZETICUZ - Midnight Bass Drop",  "128", "8A"),
-    ("02", "Neon Pulse - Club Anthem VIP",  "130", "9A"),
-    ("03", "Alienware 17 R3 - Subwave",     "126", "7A"),
-    ("04", "Laser Horizon - Manila Edit",   "132", "10A"),
-    ("05", "Disco Supernova - NYE 2027",    "124", "11A"),
-    ("06", "Cyber Groove - Deep Bassline",  "128", "6A"),
+    ("01", "ZETICUZ - Midnight Bass Drop", "128", "8A"),
+    ("02", "Neon Pulse - Club Anthem VIP", "130", "9A"),
+    ("03", "Alienware 17 R3 - Subwave",    "126", "7A"),
+    ("04", "Laser Horizon - Manila Edit",  "132", "10A"),
+    ("05", "Disco Supernova - NYE 2027",   "124", "11A"),
+    ("06", "Cyber Groove - Deep Bassline", "128", "6A"),
+]
+
+# Authentic Alienware 17 R3 keyboard rows (zone_name, row_index, text_label)
+KB_LETTER_ROWS = [
+    ("Macro",    ["M1", "M2", "M3", "M4"]),
+    ("KB Left",  ["1 2 3 4", "Q W E R", "A S D F", "Z X C V"]),
+    ("KB Mid",   ["5 6 7 8", "T Y U I", "G H J K", "B N M ,"]),
+    ("KB Right", ["9 0 - =", "O P [ ]", "L ; '  ", ". /  ^ "]),
+    ("Numpad",   ["7 8 9",   "4 5 6",   "1 2 3",   "0 . E"]),
 ]
 
 
 class WallpaperWidget:
-    """True 60 FPS DJ Booth & Alienware 17 R3 Live Wallpaper hosted behind desktop icons."""
+    """True 60 FPS DJ Booth & Detailed Alienware 17 R3 Live Wallpaper hosted behind desktop icons."""
 
     def __init__(self, root, sim, get_state, fps: int = 60):
         self.root = root
-        self.sim = sim  # kept for signature compatibility
+        self.sim = sim
         self.get_state = get_state
         self.fps = max(30, min(60, int(fps)))
         self.win = None
@@ -166,7 +183,7 @@ class WallpaperWidget:
         def X(nx): return nx * w
         def Y(ny): return ny * h
 
-        # 1. Pre-rendered photorealistic steady DJ booth stage plate (+ subtle ZETICUZ wall crest)
+        # 1. Pre-rendered photorealistic steady DJ booth stage plate (+ ZETICUZ wall crest)
         stage_p = _asset(os.path.join("assets", "dj_booth_stage.jpg"))
         if os.path.exists(stage_p):
             bg = Image.open(stage_p).convert("RGBA").resize((w, h), Image.LANCZOS)
@@ -180,43 +197,76 @@ class WallpaperWidget:
                 lh = int(h * 0.16)
                 lw = int(lg.width * lh / lg.height)
                 lg = lg.resize((lw, lh), Image.LANCZOS)
-                a = lg.split()[3].point(lambda v: int(v * 0.44))
+                a = lg.split()[3].point(lambda v: int(v * 0.48))
                 lg.putalpha(a)
                 bg.alpha_composite(lg, (int(w * 0.50 - lw / 2), int(h * 0.34)))
+            except Exception:
+                pass
+
+        # Front DJ Booth Table "ZETICUZ" Logo (exact red-boxed lower panel below the neon LED bar!)
+        wm_p = _asset(os.path.join("assets", "zeticuz_wordmark.png"))
+        if os.path.exists(wm_p):
+            try:
+                from PIL import ImageEnhance
+                wm = Image.open(wm_p).convert("RGBA")
+                th = int(h * 0.088)
+                tw = int(wm.width * th / wm.height)
+                wm_r = wm.resize((tw, th), Image.LANCZOS)
+                # Sleek dark-brushed silver look so the live overhead neon light reflection pops realistically!
+                wm_dark = ImageEnhance.Brightness(wm_r).enhance(0.78)
+                a_wm = wm_dark.split()[3].point(lambda v: int(v * 0.88))
+                wm_dark.putalpha(a_wm)
+                bg.alpha_composite(wm_dark, (int(w * 0.50 - tw / 2), int(h * 0.865)))
             except Exception:
                 pass
 
         self._bg_photo = ImageTk.PhotoImage(bg.convert("RGB"))
         c.create_image(0, 0, anchor="nw", image=self._bg_photo)
 
-        # 2. Surrounding bar strobe washes (top & side ambient flashes on beat)
-        self._items["bar_wash_l"] = c.create_line(
-            X(0.165), Y(0.124), X(0.495), Y(0.124), fill="", width=max(4, int(h * 0.008))
-        )
-        self._items["bar_wash_r"] = c.create_line(
-            X(0.505), Y(0.124), X(0.835), Y(0.124), fill="", width=max(4, int(h * 0.008))
-        )
+        # Live Overhead Neon Glow Reflection right ABOVE the ZETICUZ table logo letters (7 synced zones!)
+        self._items["logo_refl_top"] = []
+        self._items["logo_refl_rim"] = []
+        self._items["logo_txt_hi"] = []
+        lx0, lx1 = 0.34, 0.66
+        n_seg = 7
+        sw_l = (lx1 - lx0) / n_seg
+        for i in range(n_seg):
+            rx0 = X(lx0 + i * sw_l)
+            rx1 = X(lx0 + (i + 1) * sw_l + 0.001)
+            # Soft upper light wash falling down from the table LED bar onto the top of ZETICUZ
+            top_gl = c.create_line(rx0, Y(0.848), rx1, Y(0.848), fill="", width=max(4, int(h * 0.007)), capstyle="round")
+            # Crisp specular neon highlight catching the top edge of the ZETICUZ letters
+            rim_gl = c.create_line(rx0, Y(0.866), rx1, Y(0.866), fill="", width=max(2, int(h * 0.0032)), capstyle="round")
+            self._items["logo_refl_top"].append(top_gl)
+            self._items["logo_refl_rim"].append(rim_gl)
 
-        # 3. 6 Overhead moving-head club laser / spot beams (wide soft cone + bright core ray + lens glow)
+
+        # 2. Overhead truss neon bar strobe lines (outer glow + bright inner core)
+        self._items["truss_l_gl"] = c.create_line(X(0.165), Y(0.124), X(0.495), Y(0.124), fill="", width=max(6, int(h * 0.009)), capstyle="round")
+        self._items["truss_l_co"] = c.create_line(X(0.165), Y(0.124), X(0.495), Y(0.124), fill="", width=max(2, int(h * 0.003)), capstyle="round")
+        self._items["truss_r_gl"] = c.create_line(X(0.505), Y(0.124), X(0.835), Y(0.124), fill="", width=max(6, int(h * 0.009)), capstyle="round")
+        self._items["truss_r_co"] = c.create_line(X(0.505), Y(0.124), X(0.835), Y(0.124), fill="", width=max(2, int(h * 0.003)), capstyle="round")
+
+        # 3. 6 Overhead moving-head club laser fans (open dual neon rays + white-hot core + glowing lens)
         fixtures = [
             (0.228, 0.258), (0.330, 0.258), (0.433, 0.258),
             (0.567, 0.258), (0.670, 0.258), (0.772, 0.258),
         ]
         self._items["fixtures"] = fixtures
-        self._items["beam_cones"] = []
+        self._items["beam_fans"] = []
         self._items["beam_cores"] = []
         self._items["beam_lens"] = []
-        lr = max(4, int(w * 0.0085))
+        lr = max(5, int(w * 0.0085))
         for fx, fy in fixtures:
             px, py = X(fx), Y(fy)
-            cone = c.create_line(px - 18, Y(0.68), px, py, px + 18, Y(0.68), fill="#00E5FF", width=max(2, int(w * 0.0018)))
-            core = c.create_line(px, py, px, Y(0.75), fill="#FFFFFF", width=max(2, int(w * 0.0022)))
-            lens = c.create_oval(px - lr, py - lr, px + lr, py + lr, fill="#00E5FF", outline="#FFFFFF", width=1)
-            self._items["beam_cones"].append(cone)
+            fan = c.create_line(px - 18, Y(0.68), px, py, px + 18, Y(0.68), fill="#00E5FF", width=max(2, int(w * 0.0022)))
+            core = c.create_line(px, py, px, Y(0.68), fill="#FFFFFF", width=max(2, int(w * 0.0026)))
+            lens = c.create_oval(px - lr, py - lr, px + lr, py + lr, fill="#00E5FF", outline="#FFFFFF", width=2)
+            self._items["beam_fans"].append(fan)
             self._items["beam_cores"].append(core)
             self._items["beam_lens"].append(lens)
 
-        # 4. 6 Club PA Speaker Woofer Bass Rings + 6 Inner Pulse Rings + 4 Horn Glows
+        # 4. 6 Club PA Speaker Woofer Neon Rings (outer halo + crisp neon rim + white-hot inner accent + center cap)
         woofers = [
             (0.086, 0.322, 0.052, 0.093, "L"),
             (0.086, 0.646, 0.052, 0.093, "L"),
@@ -227,14 +277,14 @@ class WallpaperWidget:
         ]
         self._items["woofers"] = woofers
         self._items["spk_outer"] = []
-        self._items["spk_inner"] = []
+        self._items["spk_core"] = []
         self._items["spk_cap"] = []
         for cx, cy, rx, ry, _ in woofers:
-            o = c.create_oval(X(cx - rx), Y(cy - ry), X(cx + rx), Y(cy + ry), outline="#00FFA3", width=max(3, int(w * 0.0038)))
-            inn = c.create_oval(X(cx - rx * 0.86), Y(cy - ry * 0.86), X(cx + rx * 0.86), Y(cy + ry * 0.86), outline="#FFFFFF", width=max(1, int(w * 0.0014)))
-            cap = c.create_oval(X(cx - rx * 0.28), Y(cy - ry * 0.28), X(cx + rx * 0.28), Y(cy + ry * 0.28), outline="#00FFA3", width=max(2, int(w * 0.0018)))
+            o = c.create_oval(X(cx - rx), Y(cy - ry), X(cx + rx), Y(cy + ry), outline="#00FFA3", width=max(5, int(w * 0.0052)))
+            co = c.create_oval(X(cx - rx * 0.96), Y(cy - ry * 0.96), X(cx + rx * 0.96), Y(cy + ry * 0.96), outline="#FFFFFF", width=max(1, int(w * 0.0016)))
+            cap = c.create_oval(X(cx - rx * 0.28), Y(cy - ry * 0.28), X(cx + rx * 0.28), Y(cy + ry * 0.28), outline="#00FFA3", width=max(2, int(w * 0.0022)))
             self._items["spk_outer"].append(o)
-            self._items["spk_inner"].append(inn)
+            self._items["spk_core"].append(co)
             self._items["spk_cap"].append(cap)
 
         horns = [(0.086, 0.190), (0.086, 0.515), (0.914, 0.190), (0.914, 0.515)]
@@ -244,61 +294,55 @@ class WallpaperWidget:
                 c.create_rectangle(X(hx - 0.022), Y(hy - 0.022), X(hx + 0.022), Y(hy + 0.022), outline="#00E5FF", width=2)
             )
 
-        # 5. DJ Booth Front Horizontal Neon LED Light Bar (11 synced segments + soft outer glow)
+        # 5. DJ Booth Front Horizontal Neon LED Light Bar (11 synced neon segments + bright white-tinted inner tube)
         self._items["table_bar"] = []
-        self._items["table_glow"] = []
+        self._items["table_core"] = []
         bx0, bx1 = 0.186, 0.814
         seg_w = (bx1 - bx0) / 11.0
         for i in range(11):
             x0 = X(bx0 + i * seg_w)
             x1 = X(bx0 + (i + 1) * seg_w + 0.001)
-            gl = c.create_rectangle(x0, Y(0.790), x1, Y(0.816), fill="#00E5FF", outline="")
-            bar = c.create_rectangle(x0, Y(0.797), x1, Y(0.808), fill="#00FFA3", outline="")
-            self._items["table_glow"].append(gl)
+            bar = c.create_rectangle(x0, Y(0.794), x1, Y(0.811), fill="#00FFA3", outline="")
+            co = c.create_rectangle(x0, Y(0.799), x1, Y(0.805), fill="#FFFFFF", outline="")
             self._items["table_bar"].append(bar)
+            self._items["table_core"].append(co)
 
-        # 6. Spinning Dual-Deck DJ Controller & 4-Channel Mixer (Center-Right of Table)
+        # 6. Spinning Dual-Deck DJ Controller & 4-Channel Mixer
         self._items["platters"] = []
         for pcx, pcy, side in ((0.499, 0.673, "L"), (0.701, 0.673, "R")):
             rx, ry = X(0.032), Y(0.0155)
             cx, cy = X(pcx), Y(pcy)
-            ring = c.create_oval(cx - rx, cy - ry, cx + rx, cy + ry, outline="#00E5FF", width=max(2, int(w * 0.0024)))
+            ring = c.create_oval(cx - rx, cy - ry, cx + rx, cy + ry, outline="#00E5FF", width=max(3, int(w * 0.0028)))
             inner = c.create_oval(cx - rx * 0.52, cy - ry * 0.52, cx + rx * 0.52, cy + ry * 0.52, fill="#0D1118", outline="#FFFFFF", width=1)
-            spokes = []
-            for s in range(6):
-                sp = c.create_line(cx, cy, cx + rx, cy, fill="#00FFA3", width=max(1, int(w * 0.0016)))
-                spokes.append(sp)
-            needle = c.create_line(cx, cy, cx + rx * 0.92, cy, fill="#FFFFFF", width=max(2, int(w * 0.0022)))
+            spokes = [c.create_line(cx, cy, cx + rx, cy, fill="#00FFA3", width=max(1, int(w * 0.0018))) for _ in range(6)]
+            needle = c.create_line(cx, cy, cx + rx * 0.94, cy, fill="#FFFFFF", width=max(2, int(w * 0.0024)))
             self._items["platters"].append((cx, cy, rx, ry, ring, inner, spokes, needle, side))
 
-        # 4-Channel Center Mixer: Live 4x5 LED VU Meters + 8 Cue Pads + Crossfader
         self._items["vu_leds"] = []
         for ch_i in range(4):
             vx = X(0.570 + ch_i * 0.0185)
             col_leds = []
             for seg in range(5):
                 vy = Y(0.684 - seg * 0.0068)
-                led = c.create_rectangle(vx - 3, vy - 2, vx + 3, vy + 2, fill="#0F172A", outline="")
-                col_leds.append(led)
+                col_leds.append(c.create_rectangle(vx - 3, vy - 2, vx + 3, vy + 2, fill="#0F172A", outline=""))
             self._items["vu_leds"].append(col_leds)
 
-        self._items["mixer_pads"] = []
-        for px_n in (0.458, 0.466, 0.558, 0.578, 0.618, 0.638, 0.732, 0.742):
-            self._items["mixer_pads"].append(
-                c.create_rectangle(X(px_n), Y(0.689), X(px_n + 0.007), Y(0.696), fill="#FF2A55", outline="")
-            )
+        self._items["mixer_pads"] = [
+            c.create_rectangle(X(px_n), Y(0.689), X(px_n + 0.007), Y(0.696), fill="#FF2A55", outline="")
+            for px_n in (0.458, 0.466, 0.558, 0.578, 0.618, 0.638, 0.732, 0.742)
+        ]
         self._items["xfader"] = c.create_rectangle(X(0.596), Y(0.691), X(0.604), Y(0.698), fill="#FFFFFF", outline="#00E5FF", width=1)
 
-        # 7. Left-Side Alienware 17 R3 Laptop (Live 11-Zone RGB + DJ Playlist Screen!)
+        # 7. DETAILED ALIENWARE 17 R3 ON LEFT SIDE OF DJ TABLE (Matching User's Exact Photo!)
+        # 7a. Live DJ Software Screen (ZETICUZ DJ PRO + Dual Waveforms + Track Playlist)
         sx0, sy0, sx1, sy1 = X(0.255), Y(0.526), X(0.391), Y(0.656)
         sw_s, sh_s = sx1 - sx0, sy1 - sy0
-        c.create_rectangle(sx0, sy0, sx1, sy1, fill="#070A10", outline="#1E293B", width=1)
-        c.create_rectangle(sx0, sy0, sx1, sy0 + sh_s * 0.14, fill="#111827", outline="")
+        c.create_rectangle(sx0, sy0, sx1, sy1, fill="#06090F", outline="#1E293B", width=1)
+        c.create_rectangle(sx0, sy0, sx1, sy0 + sh_s * 0.14, fill="#0F172A", outline="")
         self._items["dj_hdr"] = c.create_text(
-            sx0 + 5, sy0 + sh_s * 0.07, anchor="w", text="ZETICUZ DJ PRO · 124 BPM",
+            sx0 + 5, sy0 + sh_s * 0.07, anchor="w", text="ZETICUZ DJ PRO · 128 BPM",
             fill="#F43F5E", font=("Consolas", max(6, int(sh_s * 0.085)), "bold")
         )
-        # Deck A + Deck B Scrolling Waveforms
         self._items["wf_a"] = []
         self._items["wf_b"] = []
         n_wf = 22
@@ -312,7 +356,6 @@ class WallpaperWidget:
             self._items["wf_b"].append(c.create_rectangle(wx0, wy_b - 2, wx1, wy_b + 2, fill="#FF2A85", outline=""))
         c.create_line(sx0 + sw_s * 0.5, sy0 + sh_s * 0.16, sx0 + sw_s * 0.5, sy0 + sh_s * 0.48, fill="#FFFFFF", width=1)
 
-        # DJ Track Playlist table (lower half of laptop screen)
         py0 = sy0 + sh_s * 0.51
         row_h = (sy1 - py0 - 3) / len(DJ_PLAYLIST)
         self._items["pl_rows"] = []
@@ -322,40 +365,73 @@ class WallpaperWidget:
             ry0 = py0 + idx * row_h
             ry1 = ry0 + row_h - 1
             bg_r = c.create_rectangle(sx0 + 3, ry0, sx1 - 3, ry1, fill="#0D1420" if idx % 2 == 0 else "#090E17", outline="")
-            short_t = f"{num} {title[:18]}  {bpm}"
-            tx = c.create_text(sx0 + 6, (ry0 + ry1) * 0.5, anchor="w", text=short_t, fill="#94A3B8", font=f_pl)
+            tx = c.create_text(sx0 + 6, (ry0 + ry1) * 0.5, anchor="w", text=f"{num} {title[:18]}  {bpm}", fill="#94A3B8", font=f_pl)
             self._items["pl_rows"].append(bg_r)
             self._items["pl_txts"].append(tx)
 
-        # Alienware 17 R3 Physical 11-Zone Hardware RGB Overlays (Matching Image 3!)
+        # 7b. Glowing ALIENWARE Hinge Logo + Alienhead Power Button (with dark bezel & bright neon ring)
         self._items["lap_logo"] = c.create_text(
             X(0.323), Y(0.672), text="ALIENWARE", fill="#FF2A55",
-            font=("Consolas", max(6, int(w * 0.0055)), "bold")
+            font=("Consolas", max(7, int(w * 0.0062)), "bold")
         )
-        pr = max(3, int(w * 0.0038))
+        pr = max(3.5, int(w * 0.0038))
         self._items["lap_power"] = c.create_oval(
-            X(0.329) - pr, Y(0.688) - pr * 0.8, X(0.329) + pr, Y(0.688) + pr * 0.8,
-            fill="#00FFA3", outline="#FFFFFF", width=1
+            X(0.329) - pr, Y(0.688) - pr * 0.85, X(0.329) + pr, Y(0.688) + pr * 0.85,
+            fill="#0A0E14", outline="#00FFA3", width=2
         )
-        kb_defs = [
-            ("Macro",    [(0.264, 0.700), (0.281, 0.699), (0.287, 0.716), (0.269, 0.717)]),
-            ("KB Left",  [(0.283, 0.699), (0.317, 0.697), (0.322, 0.714), (0.289, 0.716)]),
-            ("KB Mid",   [(0.319, 0.697), (0.353, 0.695), (0.358, 0.712), (0.324, 0.714)]),
-            ("KB Right", [(0.355, 0.695), (0.384, 0.694), (0.391, 0.710), (0.360, 0.712)]),
-            ("Numpad",   [(0.386, 0.694), (0.409, 0.693), (0.418, 0.708), (0.393, 0.710)]),
-        ]
-        self._items["lap_kb"] = {}
-        for zname, pts in kb_defs:
-            flat = [coord for (px, py) in pts for coord in (X(px), Y(py))]
-            self._items["lap_kb"][zname] = c.create_polygon(*flat, fill="#00FFA3", outline="")
 
-        self._items["lap_pad"] = c.create_polygon(
-            X(0.318), Y(0.718), X(0.356), Y(0.716), X(0.360), Y(0.728), X(0.320), Y(0.730),
-            fill="#00FFA3", outline="#FFFFFF", width=1
+        # 7c. DETAILED ALIENWARE 17 R3 KEYBOARD: Matte-black recessed tray + glowing per-zone keycap grid & VISIBLE backlit letters!
+        c.create_polygon(
+            X(0.261), Y(0.697), X(0.413), Y(0.691), X(0.422), Y(0.713), X(0.268), Y(0.720),
+            fill="#090C11", outline="#1F2937", width=1
         )
-        lw_lip = max(3, int(h * 0.0055))
-        self._items["lap_lstrip"] = c.create_line(X(0.270), Y(0.736), X(0.333), Y(0.732), fill="#00E5FF", width=lw_lip, capstyle="round")
-        self._items["lap_rstrip"] = c.create_line(X(0.356), Y(0.730), X(0.427), Y(0.721), fill="#00E5FF", width=lw_lip, capstyle="round")
+        # Zone x-spans along the slanted keyboard deck (Macro, KB Left, KB Mid, KB Right, Numpad)
+        kb_spans = [
+            ("Macro",    0.265, 0.281),
+            ("KB Left",  0.284, 0.317),
+            ("KB Mid",   0.320, 0.353),
+            ("KB Right", 0.356, 0.384),
+            ("Numpad",   0.387, 0.411),
+        ]
+        self._items["lap_kb_bg"] = {}
+        self._items["lap_kb_txt"] = {}
+        f_kb = ("Consolas", max(5, int(h * 0.0062)), "bold")
+        for (zname, x0_n, x1_n), (_, rows) in zip(kb_spans, KB_LETTER_ROWS):
+            # Subtle under-key glow outline
+            # Slight perspective skew: top is shifted left, bottom shifted right by +0.005
+            y_top = 0.697 - (x0_n - 0.265) * 0.036
+            y_bot = y_top + 0.019
+            box = c.create_polygon(
+                X(x0_n), Y(y_top), X(x1_n), Y(y_top - 0.001),
+                X(x1_n + 0.005), Y(y_bot - 0.001), X(x0_n + 0.005), Y(y_bot),
+                fill="#0C1118", outline="#00FFA3", width=1
+            )
+            self._items["lap_kb_bg"][zname] = box
+            # Visible glowing backlit keycap letters (4 crisp rows per zone!)
+            t_ids = []
+            for ri, row_str in enumerate(rows):
+                frac = (ri + 0.5) / 4.0
+                rx = (x0_n + x1_n) * 0.5 + frac * 0.005
+                ry = y_top + frac * (y_bot - y_top)
+                tid = c.create_text(X(rx), Y(ry), text=row_str, fill="#00FFA3", font=f_kb)
+                t_ids.append(tid)
+            self._items["lap_kb_txt"][zname] = t_ids
+
+        # 7d. Realistic Recessed Touchpad (dark matte pad + neon perimeter + left/right click button divider!)
+        self._items["lap_pad"] = c.create_polygon(
+            X(0.317), Y(0.719), X(0.357), Y(0.717), X(0.360), Y(0.729), X(0.319), Y(0.731),
+            fill="#10151E", outline="#FF007F", width=2
+        )
+        c.create_line(X(0.319), Y(0.727), X(0.359), Y(0.725), fill="#06080D", width=1)
+        c.create_line(X(0.339), Y(0.726), X(0.339), Y(0.730), fill="#06080D", width=1)
+
+        # 7e. Exact Alienware 17 R3 Dual Front-Lip Tron Strips (outer neon glow + white-hot core!)
+        lw_gl = max(5, int(h * 0.0075))
+        lw_co = max(2, int(h * 0.0026))
+        self._items["lap_ls_gl"] = c.create_line(X(0.270), Y(0.737), X(0.334), Y(0.733), fill="#00E5FF", width=lw_gl, capstyle="round")
+        self._items["lap_ls_co"] = c.create_line(X(0.270), Y(0.737), X(0.334), Y(0.733), fill="#FFFFFF", width=lw_co, capstyle="round")
+        self._items["lap_rs_gl"] = c.create_line(X(0.355), Y(0.731), X(0.427), Y(0.722), fill="#00E5FF", width=lw_gl, capstyle="round")
+        self._items["lap_rs_co"] = c.create_line(X(0.355), Y(0.731), X(0.427), Y(0.722), fill="#FFFFFF", width=lw_co, capstyle="round")
 
     def _tick(self):
         if not self._running or not self.win or not self.canvas:
@@ -399,114 +475,117 @@ class WallpaperWidget:
         pan = float(stems.get("pan", 0.0))
         sec = stems.get("section", "GROOVE")
 
-        c_ls  = cols.get("L-Strip",  (0, 229, 255))
-        c_mac = cols.get("Macro",    (0, 255, 163))
-        c_kl  = cols.get("KB Left",  (0, 229, 255))
-        c_km  = cols.get("KB Mid",   (139, 92, 246))
-        c_pad = cols.get("Pad",      (255, 0, 127))
-        c_pwr = cols.get("Power",    (0, 255, 163))
-        c_log = cols.get("Logo",     (255, 42, 85))
-        c_lid = cols.get("Lid",      (255, 42, 85))
-        c_kr  = cols.get("KB Right", (255, 0, 170))
-        c_num = cols.get("Numpad",   (255, 0, 127))
-        c_rs  = cols.get("R-Strip",  (255, 0, 170))
+        c_ls  = cols.get("L-Strip",  (0, 0, 0))
+        c_mac = cols.get("Macro",    (0, 0, 0))
+        c_kl  = cols.get("KB Left",  (0, 0, 0))
+        c_km  = cols.get("KB Mid",   (0, 0, 0))
+        c_pad = cols.get("Pad",      (0, 0, 0))
+        c_pwr = cols.get("Power",    (0, 0, 0))
+        c_log = cols.get("Logo",     (0, 0, 0))
+        c_lid = cols.get("Lid",      (0, 0, 0))
+        c_kr  = cols.get("KB Right", (0, 0, 0))
+        c_num = cols.get("Numpad",   (0, 0, 0))
+        c_rs  = cols.get("R-Strip",  (0, 0, 0))
         zone_list = [c_ls, c_mac, c_kl, c_km, c_pad, c_pwr, c_log, c_lid, c_kr, c_num, c_rs]
 
-        # 1. Surrounding bar strobe washes
-        l_lum = _lum(c_ls)
-        r_lum = _lum(c_rs)
-        if l_lum > 0.25 and (kick_on > 0.25 or snare_on > 0.25 or l_lum > 0.55):
-            c.itemconfigure(self._items["bar_wash_l"], fill=_hex(c_ls, 0.45 + 0.35 * max(kick_on, snare_on)))
-        else:
-            c.itemconfigure(self._items["bar_wash_l"], fill="")
-        if r_lum > 0.25 and (kick_on > 0.25 or snare_on > 0.25 or r_lum > 0.55):
-            c.itemconfigure(self._items["bar_wash_r"], fill=_hex(c_rs, 0.45 + 0.35 * max(kick_on, snare_on)))
-        else:
-            c.itemconfigure(self._items["bar_wash_r"], fill="")
+        # 1. Overhead Truss Neon Bar Flashes (Left=L-Strip, Right=R-Strip)
+        for side_c, gl_k, co_k in ((c_ls, "truss_l_gl", "truss_l_co"), (c_rs, "truss_r_gl", "truss_r_co")):
+            if _lum(side_c) > 0.06:
+                c.itemconfigure(self._items[gl_k], fill=_nhex(side_c, 1.0))
+                c.itemconfigure(self._items[co_k], fill=_nhex(side_c, 1.0, core_white=0.55))
+            else:
+                c.itemconfigure(self._items[gl_k], fill="")
+                c.itemconfigure(self._items[co_k], fill="")
 
-        # 2. 6 Overhead Moving-Head Club Laser Beams
+        # 2. 6 Overhead Moving-Head Club Laser Fans (crisp neon + white-hot core)
         beam_zones = [c_ls, c_kl, c_pwr, c_log, c_kr, c_rs]
         spd = (bpm / 120.0) * (1.55 if sec == "DROP" else 1.0)
         for i, (fx, fy) in enumerate(self._items["fixtures"]):
             bc = beam_zones[i]
             lum = _lum(bc)
             px, py = fx * w, fy * h
-            base_ang = 0.38 if i < 3 else -0.38
-            sweep = math.sin(t * 1.45 * spd + i * 0.95) * (0.48 if sec == "DROP" else 0.34)
+            base_ang = 0.36 if i < 3 else -0.36
+            sweep = math.sin(t * 1.45 * spd + i * 0.95) * (0.46 if sec == "DROP" else 0.32)
             ang = base_ang + sweep
             beam_len = h * 0.44
             tx = px + math.sin(ang) * beam_len
             ty = py + math.cos(ang) * beam_len
             spread = w * (0.022 + 0.018 * max(kick_on, snare_on, lum * 0.5))
-            if lum > 0.08:
-                c.coords(self._items["beam_cones"][i], tx - spread, ty, px, py, tx + spread, ty)
+            if lum > 0.06:
+                c.coords(self._items["beam_fans"][i], tx - spread, ty, px, py, tx + spread, ty)
                 c.coords(self._items["beam_cores"][i], px, py, tx, ty)
-                c.itemconfigure(self._items["beam_cones"][i], fill=_hex(bc, 0.90))
-                c.itemconfigure(self._items["beam_cores"][i], fill=_hex(_mix(bc, (255, 255, 255), 0.55)))
-                c.itemconfigure(self._items["beam_lens"][i], fill=_hex(bc, 1.0), outline="#FFFFFF")
+                c.itemconfigure(self._items["beam_fans"][i], fill=_nhex(bc, 1.0))
+                c.itemconfigure(self._items["beam_cores"][i], fill=_nhex(bc, 1.0, core_white=0.65))
+                c.itemconfigure(self._items["beam_lens"][i], fill=_nhex(bc, 1.0, core_white=0.35), outline="#FFFFFF")
             else:
-                c.itemconfigure(self._items["beam_cones"][i], fill="")
+                c.itemconfigure(self._items["beam_fans"][i], fill="")
                 c.itemconfigure(self._items["beam_cores"][i], fill="")
                 c.itemconfigure(self._items["beam_lens"][i], fill="#141923", outline="#1F2937")
 
-        # 3. 6 Speaker Woofer Neon Rings — Left tower strictly follows L-Strip (lower-left), Right tower strictly follows R-Strip (lower-right)!
+        # 3. 6 Speaker Woofer Neon Rings (Left = L-Strip, Right = R-Strip — pure vibrant neon!)
         bass_punch = min(1.0, max(kick_on * 0.95, kick * 0.85, bass * 0.75))
         for idx, (cx, cy, rx, ry, side) in enumerate(self._items["woofers"]):
             spk_col = c_ls if side == "L" else c_rs
             spk_lum = _lum(spk_col)
-            side_punch = bass_punch * min(1.0, spk_lum * 1.35)
+            side_punch = bass_punch * min(1.0, spk_lum * 1.4)
             bass_scale = 1.0 + 0.075 * side_punch
             r_x = rx * w * bass_scale
             r_y = ry * h * bass_scale
             x_c, y_c = cx * w, cy * h
             c.coords(self._items["spk_outer"][idx], x_c - r_x, y_c - r_y, x_c + r_x, y_c + r_y)
-            c.coords(self._items["spk_inner"][idx], x_c - r_x * 0.84, y_c - r_y * 0.84, x_c + r_x * 0.84, y_c + r_y * 0.84)
+            c.coords(self._items["spk_core"][idx], x_c - r_x * 0.96, y_c - r_y * 0.96, x_c + r_x * 0.96, y_c + r_y * 0.96)
             c.coords(self._items["spk_cap"][idx], x_c - r_x * (0.26 + 0.06 * side_punch), y_c - r_y * (0.26 + 0.06 * side_punch),
                      x_c + r_x * (0.26 + 0.06 * side_punch), y_c + r_y * (0.26 + 0.06 * side_punch))
             if spk_lum > 0.05:
-                c.itemconfigure(self._items["spk_outer"][idx], outline=_hex(spk_col, 0.82 + 0.22 * side_punch),
-                                width=max(3, int(w * (0.0034 + 0.0024 * side_punch))))
-                c.itemconfigure(self._items["spk_inner"][idx], outline=_hex(_mix(spk_col, (255, 255, 255), 0.45 * side_punch)))
-                c.itemconfigure(self._items["spk_cap"][idx], outline=_hex(spk_col, 0.90))
+                c.itemconfigure(self._items["spk_outer"][idx], outline=_nhex(spk_col, 1.0),
+                                width=max(4, int(w * (0.0044 + 0.0026 * side_punch))))
+                c.itemconfigure(self._items["spk_core"][idx], outline=_nhex(spk_col, 1.0, core_white=0.60))
+                c.itemconfigure(self._items["spk_cap"][idx], outline=_nhex(spk_col, 1.0, core_white=0.25))
             else:
                 c.itemconfigure(self._items["spk_outer"][idx], outline="#151C26", width=2)
-                c.itemconfigure(self._items["spk_inner"][idx], outline="")
+                c.itemconfigure(self._items["spk_core"][idx], outline="")
                 c.itemconfigure(self._items["spk_cap"][idx], outline="")
 
         for hi, h_id in enumerate(self._items["horns"]):
             hc = c_ls if hi < 2 else c_rs
-            c.itemconfigure(h_id, outline=_hex(hc, 0.55 + 0.45 * hihat) if _lum(hc) > 0.08 else "#111827")
+            c.itemconfigure(h_id, outline=_nhex(hc, 1.0) if _lum(hc) > 0.06 else "#111827")
 
-        # 4. Full-Width 11-Segment DJ Booth Front Neon LED Light Bar
+        # 4. Full-Width 11-Segment DJ Booth Front Neon LED Tube + Overhead Glow Reflection on ZETICUZ Table Logo!
         for i, zc in enumerate(zone_list):
-            if _lum(zc) > 0.04:
-                c.itemconfigure(self._items["table_bar"][i], fill=_hex(_mix(zc, (255, 255, 255), 0.22)))
-                c.itemconfigure(self._items["table_glow"][i], fill=_hex(zc, 0.72))
+            if _lum(zc) > 0.05:
+                c.itemconfigure(self._items["table_bar"][i], fill=_nhex(zc, 1.0))
+                c.itemconfigure(self._items["table_core"][i], fill=_nhex(zc, 1.0, core_white=0.55))
             else:
                 c.itemconfigure(self._items["table_bar"][i], fill="#0E141D")
-                c.itemconfigure(self._items["table_glow"][i], fill="")
+                c.itemconfigure(self._items["table_core"][i], fill="")
+
+        # Reflect the middle 7 zones (KB Left -> KB Mid -> Pad -> Power -> Logo -> KB Right -> Numpad) down onto top of ZETICUZ logo!
+        refl_zones = [c_kl, c_km, c_pad, c_pwr, c_log, c_kr, c_num]
+        for i, rzc in enumerate(refl_zones):
+            if _lum(rzc) > 0.05:
+                c.itemconfigure(self._items["logo_refl_top"][i], fill=_nhex(rzc, 0.52))
+                c.itemconfigure(self._items["logo_refl_rim"][i], fill=_nhex(rzc, 0.92, core_white=0.38))
+            else:
+                c.itemconfigure(self._items["logo_refl_top"][i], fill="")
+                c.itemconfigure(self._items["logo_refl_rim"][i], fill="")
+
 
         # 5. Spinning Dual-Deck DJ Controller Platters + 4-Channel Live VU Meters
-        spin_rate = (2.1 + 1.4 * (bpm / 120.0)) * (1.0 if sec != "SILENT" else 0.25)
+        spin_rate = (2.2 + 1.4 * (bpm / 120.0)) * (1.0 if sec != "SILENT" else 0.25)
         self._platter_l = (self._platter_l + dt * spin_rate) % (2.0 * math.pi)
         self._platter_r = (self._platter_r - dt * spin_rate * 0.94) % (2.0 * math.pi)
         for cx, cy, rx, ry, ring, inner, spokes, needle, side in self._items["platters"]:
             ang0 = self._platter_l if side == "L" else self._platter_r
             pc = c_kl if side == "L" else c_kr
-            p_hex = _hex(pc, 1.0) if _lum(pc) > 0.06 else "#1E293B"
+            p_hex = _nhex(pc, 1.0) if _lum(pc) > 0.06 else "#1E293B"
             c.itemconfigure(ring, outline=p_hex)
-            c.itemconfigure(inner, outline=_hex(c_pad, 0.9) if _lum(c_pad) > 0.06 else "#334155")
+            c.itemconfigure(inner, outline=_nhex(c_pad, 1.0) if _lum(c_pad) > 0.06 else "#334155")
             for si, sp in enumerate(spokes):
                 a = ang0 + si * (math.pi / 3.0)
-                x0 = cx + math.cos(a) * rx * 0.56
-                y0 = cy + math.sin(a) * ry * 0.56
-                x1 = cx + math.cos(a) * rx * 0.94
-                y1 = cy + math.sin(a) * ry * 0.94
-                c.coords(sp, x0, y0, x1, y1)
+                c.coords(sp, cx + math.cos(a) * rx * 0.56, cy + math.sin(a) * ry * 0.56,
+                         cx + math.cos(a) * rx * 0.94, cy + math.sin(a) * ry * 0.94)
                 c.itemconfigure(sp, fill=p_hex)
-            nx = cx + math.cos(ang0) * rx * 0.95
-            ny = cy + math.sin(ang0) * ry * 0.95
-            c.coords(needle, cx, cy, nx, ny)
+            c.coords(needle, cx, cy, cx + math.cos(ang0) * rx * 0.95, cy + math.sin(ang0) * ry * 0.95)
             c.itemconfigure(needle, fill="#FFFFFF" if _lum(pc) > 0.06 else "#64748B")
 
         ch_lvls = [min(1.0, max(kick, kick_on)), bass, vocal, min(1.0, max(snare, snare_on))]
@@ -518,35 +597,59 @@ class WallpaperWidget:
 
         for pi, pid in enumerate(self._items["mixer_pads"]):
             pc = zone_list[(pi * 2) % 11]
-            c.itemconfigure(pid, fill=_hex(pc, 1.0) if _lum(pc) > 0.08 else "#1B2432")
+            c.itemconfigure(pid, fill=_nhex(pc, 1.0) if _lum(pc) > 0.06 else "#1B2432")
         xf_x = (0.600 + max(-1.0, min(1.0, pan)) * 0.022) * w
         c.coords(self._items["xfader"], xf_x - 4, 0.691 * h, xf_x + 4, 0.698 * h)
-        c.itemconfigure(self._items["xfader"], outline=_hex(c_pad, 1.0))
+        c.itemconfigure(self._items["xfader"], outline=_nhex(c_pad, 1.0) if _lum(c_pad) > 0.06 else "#475569")
 
-        # 6. Left-Side Alienware 17 R3: Live 11-Zone Hardware RGB + Live DJ Playlist & Waveforms!
-        c.itemconfigure(self._items["lap_logo"], fill=_hex(c_log, 1.0) if _lum(c_log) > 0.05 else "#263244")
-        c.itemconfigure(self._items["lap_power"], fill=_hex(c_pwr, 1.0) if _lum(c_pwr) > 0.05 else "#1E293B")
-        for zname, pid in self._items["lap_kb"].items():
-            zc = cols.get(zname, (0, 255, 163))
-            c.itemconfigure(pid, fill=_hex(zc, 1.0) if _lum(zc) > 0.05 else "")
-        c.itemconfigure(self._items["lap_pad"],
-                        fill=_hex(c_pad, 1.0) if _lum(c_pad) > 0.05 else "",
-                        outline=_hex(c_pad, 1.0) if _lum(c_pad) > 0.05 else "#1E293B")
-        c.itemconfigure(self._items["lap_lstrip"], fill=_hex(c_ls, 1.0) if _lum(c_ls) > 0.05 else "#111827")
-        c.itemconfigure(self._items["lap_rstrip"], fill=_hex(c_rs, 1.0) if _lum(c_rs) > 0.05 else "#111827")
+        # 6. Detailed Alienware 17 R3: Backlit Keycap Letters, Logo, Power, Touchpad & Neon Front-Lip Strips!
+        c.itemconfigure(self._items["lap_logo"], fill=_nhex(c_log, 1.0, core_white=0.25) if _lum(c_log) > 0.05 else "#263244")
+        c.itemconfigure(self._items["lap_power"],
+                        fill=_nhex(c_pwr, 0.65) if _lum(c_pwr) > 0.05 else "#0A0E14",
+                        outline=_nhex(c_pwr, 1.0, core_white=0.45) if _lum(c_pwr) > 0.05 else "#1E293B")
 
+        for zname, box_id in self._items["lap_kb_bg"].items():
+            zc = cols.get(zname, (0, 0, 0))
+            if _lum(zc) > 0.05:
+                neon_b = _nhex(zc, 1.0)
+                neon_txt = _nhex(zc, 1.0, core_white=0.48)
+                # Subtle dark-tinted key bed so bright backlit keycap letters pop crisply!
+                r_d, g_d, b_d = _neon_rgb(zc, 0.22)
+                c.itemconfigure(box_id, fill=f"#{max(10,r_d):02x}{max(12,g_d):02x}{max(18,b_d):02x}", outline=neon_b)
+                for tid in self._items["lap_kb_txt"][zname]:
+                    c.itemconfigure(tid, fill=neon_txt)
+            else:
+                c.itemconfigure(box_id, fill="#0B0F15", outline="#1B2432")
+                for tid in self._items["lap_kb_txt"][zname]:
+                    c.itemconfigure(tid, fill="#2A3444")
+
+        if _lum(c_pad) > 0.05:
+            rp, gp, bp = _neon_rgb(c_pad, 0.30)
+            c.itemconfigure(self._items["lap_pad"], fill=f"#{max(12,rp):02x}{max(14,gp):02x}{max(20,bp):02x}",
+                            outline=_nhex(c_pad, 1.0, core_white=0.30))
+        else:
+            c.itemconfigure(self._items["lap_pad"], fill="#0E131B", outline="#1E293B")
+
+        for side_c, gl_k, co_k in ((c_ls, "lap_ls_gl", "lap_ls_co"), (c_rs, "lap_rs_gl", "lap_rs_co")):
+            if _lum(side_c) > 0.05:
+                c.itemconfigure(self._items[gl_k], fill=_nhex(side_c, 1.0))
+                c.itemconfigure(self._items[co_k], fill=_nhex(side_c, 1.0, core_white=0.60))
+            else:
+                c.itemconfigure(self._items[gl_k], fill="#111827")
+                c.itemconfigure(self._items[co_k], fill="")
+
+        # Laptop DJ Software Screen
         c.itemconfigure(self._items["dj_hdr"], text=f"ZETICUZ DJ PRO · {bpm} BPM · {sec}",
-                        fill=_hex(c_pwr, 1.0) if _lum(c_pwr) > 0.2 else "#F43F5E")
+                        fill=_nhex(c_pwr, 1.0, core_white=0.25) if _lum(c_pwr) > 0.12 else "#F43F5E")
         self._wave_scroll = (self._wave_scroll + dt * (6.0 + bpm / 30.0)) % 16.0
         sh_s = (0.656 - 0.526) * h
         sy0 = 0.526 * h
         wy_a = sy0 + sh_s * 0.25
         wy_b = sy0 + sh_s * 0.40
         max_amp = sh_s * 0.068
-        n_wf = len(self._items["wf_a"])
-        col_a = _hex(c_kl, 1.0) if _lum(c_kl) > 0.06 else "#1E293B"
-        col_b = _hex(c_kr, 1.0) if _lum(c_kr) > 0.06 else "#1E293B"
-        for i in range(n_wf):
+        col_a = _nhex(c_kl, 1.0) if _lum(c_kl) > 0.06 else "#1E293B"
+        col_b = _nhex(c_kr, 1.0) if _lum(c_kr) > 0.06 else "#1E293B"
+        for i in range(len(self._items["wf_a"])):
             bi = int((i + self._wave_scroll) % 16)
             bv = bars[bi] if bi < len(bars) else 0.2
             ha = max(1.5, max_amp * (0.18 + 0.82 * bv))
@@ -562,7 +665,8 @@ class WallpaperWidget:
             self._track_idx = (self._track_idx + 1) % len(DJ_PLAYLIST)
         for idx, (bg_r, tx) in enumerate(zip(self._items["pl_rows"], self._items["pl_txts"])):
             if idx == self._track_idx:
-                c.itemconfigure(bg_r, fill=_hex(c_pad, 0.35) if _lum(c_pad) > 0.15 else "#1E293B")
+                r_p, g_p, b_p = _neon_rgb(c_pad, 0.35) if _lum(c_pad) > 0.1 else (30, 41, 59)
+                c.itemconfigure(bg_r, fill=f"#{r_p:02x}{g_p:02x}{b_p:02x}")
                 c.itemconfigure(tx, fill="#FFFFFF")
             else:
                 c.itemconfigure(bg_r, fill="#0D1420" if idx % 2 == 0 else "#090E17")

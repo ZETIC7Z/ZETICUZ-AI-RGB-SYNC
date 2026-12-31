@@ -248,7 +248,7 @@ class AudioSyncAnalyzer:
 
     def get_synced_snapshot(self, advance: bool = True) -> dict:
         """Snapshot of the audio analysis compensated for speaker latency minus ~28ms FFT+HID overhead."""
-        eff_delay_ms = max(0, self.sync_delay_ms - 28) if self.sync_delay_ms > 0 else 0
+        eff_delay_ms = max(0, self.sync_delay_ms - 38) if self.sync_delay_ms > 0 else 0
         target = time.perf_counter() - eff_delay_ms / 1000.0
         with self._hist_lock:
             entries = list(self._hist)

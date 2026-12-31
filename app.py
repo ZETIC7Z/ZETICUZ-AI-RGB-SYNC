@@ -32,7 +32,7 @@ from sim3d import Sim3D
 from wallpaper_widget import WallpaperWidget
 
 APP_NAME = "ZETICUZ AI RGB SYNC"
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.3.1"
 IPC_PORT = 47829
 
 if getattr(sys, "frozen", False):
@@ -516,21 +516,32 @@ class Laptop3DCanvas(tk.Canvas):
         self.zone_items["KB Right"] = self.create_polygon(286, 154, 362, 154, 370, 204, 284, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_KB Right",))
         self.zone_items["Numpad"]   = self.create_polygon(366, 154, 432, 154, 454, 204, 374, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_Numpad",))
 
-        for (tx, ty, txt, tag) in (
-            (92, 179, "M", "zone_Macro"),
-            (153, 179, "KB LEFT", "zone_KB Left"),
-            (239, 179, "KB MID", "zone_KB Mid"),
-            (325, 179, "KB RIGHT", "zone_KB Right"),
-            (408, 179, "NUM", "zone_Numpad"),
-        ):
-            self.create_text(tx, ty, text=txt, fill="#06080A", font=("Segoe UI", 8, "bold"), tags=(tag,))
+        # Detailed visible backlit keycap rows matching actual Alienware 17 R3 keyboard!
+        self.kb_txt_items: dict[str, list[int]] = {}
+        kb_rows_ui = [
+            ("Macro",    92,  ["M1", "M2", "M3", "M4"]),
+            ("KB Left",  152, ["1 2 3 4", "Q W E R", "A S D F", "Z X C V"]),
+            ("KB Mid",   238, ["5 6 7 8", "T Y U I", "G H J K", "B N M ,"]),
+            ("KB Right", 324, ["9 0 - =", "O P [ ]", "L ; ' ", ". /  ^"]),
+            ("Numpad",   406, ["7 8 9",   "4 5 6",   "1 2 3",   "0 . E"]),
+        ]
+        for zlbl, cx_k, rows_k in kb_rows_ui:
+            tids = []
+            for ri, rtxt in enumerate(rows_k):
+                tids.append(self.create_text(
+                    cx_k, 160 + ri * 12, text=rtxt, fill="#FFFFFF",
+                    font=("Consolas", 7, "bold"), tags=(f"zone_{zlbl}",)
+                ))
+            self.kb_txt_items[zlbl] = tids
 
-        # Clickable Touchpad (Main Bass Core — centered below KB Mid!)
+        # Realistic Recessed Touchpad with physical left/right mouse buttons (exact Alienware 17 R3!)
         self.zone_items["Pad"] = self.create_polygon(
-            194, 213, 326, 213, 332, 248, 188, 248,
-            fill=ACCENT_EMERALD, outline="#FFFFFF", width=1, tags=("zone_Pad",)
+            194, 212, 326, 212, 331, 240, 189, 240,
+            fill="#10151E", outline=ACCENT_EMERALD, width=2, tags=("zone_Pad",)
         )
-        self.create_text(260, 230, text="TOUCHPAD (BASS)", fill="#06080A", font=("Segoe UI", 7, "bold"), tags=("zone_Pad",))
+        self.create_polygon(189, 242, 259, 242, 259, 251, 187, 251, fill="#0D1118", outline="#263244", width=1, tags=("zone_Pad",))
+        self.create_polygon(261, 242, 331, 242, 333, 251, 261, 251, fill="#0D1118", outline="#263244", width=1, tags=("zone_Pad",))
+        self.create_text(260, 226, text="TOUCHPAD · BASS", fill="#CBD5E1", font=("Consolas", 7, "bold"), tags=("zone_Pad",))
 
         # Exact Alienware 17 R3 Twin Front-Lip Tron Strips (L-Strip left front, R-Strip right front!)
         self.zone_items["L-Strip"] = self.create_polygon(
@@ -549,16 +560,30 @@ class Laptop3DCanvas(tk.Canvas):
 
     def update_colors(self, zones, colors, selected_label, overrides):
         self.selected_label = selected_label
+        from wallpaper_widget import _neon_rgb, _nhex, _lum
         for z, col in zip(zones, colors):
             lbl = z["label"]
             item = self.zone_items.get(lbl)
             if item is not None:
-                hx = rgb_to_hex(col)
+                lit = _lum(col) > 0.05
+                hx = _nhex(col, 1.0) if lit else "#0C1017"
                 is_sel = (lbl == selected_label)
                 is_ov = (lbl in overrides)
-                outline = "#FFFFFF" if is_sel else ("#F43F5E" if is_ov else "#070A0F")
-                width = 3 if is_sel else (2 if is_ov else 1)
-                self.itemconfigure(item, fill=hx, outline=outline, width=width)
+                if lbl in self.kb_txt_items:
+                    rd, gd, bd = _neon_rgb(col, 0.24) if lit else (12, 16, 23)
+                    fill_c = f"#{max(10,rd):02x}{max(12,gd):02x}{max(18,bd):02x}"
+                    txt_c = _nhex(col, 1.0, core_white=0.45) if lit else "#334155"
+                    out_c = "#FFFFFF" if is_sel else ("#F43F5E" if is_ov else (hx if lit else "#1E293B"))
+                    self.itemconfigure(item, fill=fill_c, outline=out_c, width=3 if is_sel else 2)
+                    for tid in self.kb_txt_items[lbl]:
+                        self.itemconfigure(tid, fill=txt_c)
+                elif lbl == "Pad":
+                    rd, gd, bd = _neon_rgb(col, 0.28) if lit else (14, 19, 27)
+                    out_c = "#FFFFFF" if is_sel else ("#F43F5E" if is_ov else (hx if lit else "#1E293B"))
+                    self.itemconfigure(item, fill=f"#{max(12,rd):02x}{max(14,gd):02x}{max(20,bd):02x}", outline=out_c, width=3 if is_sel else 2)
+                else:
+                    outline = "#FFFFFF" if is_sel else ("#F43F5E" if is_ov else "#070A0F")
+                    self.itemconfigure(item, fill=hx, outline=outline, width=3 if is_sel else (2 if is_ov else 1))
 
 class AlienRGBSpectreApp(ctk.CTk):
     def __init__(self, start_minimized: bool = False):

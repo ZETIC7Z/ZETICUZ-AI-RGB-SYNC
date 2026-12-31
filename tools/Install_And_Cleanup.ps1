@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Continue'
 $log = 'D:\ZETICUZ-AI-RGB-SYNC\tools\install_log.txt'
-"=== ZETICUZ AI RGB SYNC v1.2.1 Install & Cleanup ($(Get-Date)) ===" | Out-File $log -Encoding utf8
+"=== ZETICUZ AI RGB SYNC v1.3.1 Install & Cleanup ($(Get-Date)) ===" | Out-File $log -Encoding utf8
 
 # 1. Stop running instances
 Get-Process -Name 'ZETICUZ-AI-RGB-SYNC','AlienRGBStudio','AWCC*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 
-# 2. Silently install v1.2.1 to C:\Program Files\ZETICUZ AI RGB SYNC + Desktop shortcut + Auto-start
-$setup = 'D:\AlienRGBStudio\installer\ZETICUZ-AI-RGB-SYNC-Setup-v1.2.1.exe'
+# 2. Silently install v1.3.1 to C:\Program Files\ZETICUZ AI RGB SYNC + Desktop shortcut + Auto-start
+$setup = 'D:\AlienRGBStudio\installer\ZETICUZ-AI-RGB-SYNC-Setup-v1.3.1.exe'
 if (Test-Path $setup) {
     "Installing $setup ..." | Add-Content $log
     $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,autostart"' -Wait -PassThru
