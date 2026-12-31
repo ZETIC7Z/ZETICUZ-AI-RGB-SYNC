@@ -449,25 +449,24 @@ class WallpaperWidget:
                 c.itemconfigure(self._items["beam_cores"][i], fill="")
                 c.itemconfigure(self._items["beam_lens"][i], fill="#141923", outline="#1F2937")
 
-        # 3. 6 Speaker Woofer Neon Rings — synced directly to Lower Light Bass (Pad + L/R Strips)!
+        # 3. 6 Speaker Woofer Neon Rings — Left tower strictly follows L-Strip (lower-left), Right tower strictly follows R-Strip (lower-right)!
         bass_punch = min(1.0, max(kick_on * 0.95, kick * 0.85, bass * 0.75))
-        bass_scale = 1.0 + 0.075 * bass_punch
-        pad_lum = _lum(c_pad)
         for idx, (cx, cy, rx, ry, side) in enumerate(self._items["woofers"]):
-            side_col = c_ls if side == "L" else c_rs
-            spk_col = c_pad if pad_lum >= 0.15 else side_col
-            spk_lum = max(pad_lum, _lum(spk_col))
+            spk_col = c_ls if side == "L" else c_rs
+            spk_lum = _lum(spk_col)
+            side_punch = bass_punch * min(1.0, spk_lum * 1.35)
+            bass_scale = 1.0 + 0.075 * side_punch
             r_x = rx * w * bass_scale
             r_y = ry * h * bass_scale
             x_c, y_c = cx * w, cy * h
             c.coords(self._items["spk_outer"][idx], x_c - r_x, y_c - r_y, x_c + r_x, y_c + r_y)
             c.coords(self._items["spk_inner"][idx], x_c - r_x * 0.84, y_c - r_y * 0.84, x_c + r_x * 0.84, y_c + r_y * 0.84)
-            c.coords(self._items["spk_cap"][idx], x_c - r_x * (0.26 + 0.06 * bass_punch), y_c - r_y * (0.26 + 0.06 * bass_punch),
-                     x_c + r_x * (0.26 + 0.06 * bass_punch), y_c + r_y * (0.26 + 0.06 * bass_punch))
+            c.coords(self._items["spk_cap"][idx], x_c - r_x * (0.26 + 0.06 * side_punch), y_c - r_y * (0.26 + 0.06 * side_punch),
+                     x_c + r_x * (0.26 + 0.06 * side_punch), y_c + r_y * (0.26 + 0.06 * side_punch))
             if spk_lum > 0.05:
-                c.itemconfigure(self._items["spk_outer"][idx], outline=_hex(spk_col, 0.80 + 0.25 * bass_punch),
-                                width=max(3, int(w * (0.0034 + 0.0024 * bass_punch))))
-                c.itemconfigure(self._items["spk_inner"][idx], outline=_hex(_mix(spk_col, (255, 255, 255), 0.45 * bass_punch)))
+                c.itemconfigure(self._items["spk_outer"][idx], outline=_hex(spk_col, 0.82 + 0.22 * side_punch),
+                                width=max(3, int(w * (0.0034 + 0.0024 * side_punch))))
+                c.itemconfigure(self._items["spk_inner"][idx], outline=_hex(_mix(spk_col, (255, 255, 255), 0.45 * side_punch)))
                 c.itemconfigure(self._items["spk_cap"][idx], outline=_hex(spk_col, 0.90))
             else:
                 c.itemconfigure(self._items["spk_outer"][idx], outline="#151C26", width=2)
@@ -545,8 +544,8 @@ class WallpaperWidget:
         wy_b = sy0 + sh_s * 0.40
         max_amp = sh_s * 0.068
         n_wf = len(self._items["wf_a"])
-        col_a = _hex(c_kl, 1.0) if _lum(c_kl) > 0.1 else "#00E5FF"
-        col_b = _hex(c_kr, 1.0) if _lum(c_kr) > 0.1 else "#FF2A85"
+        col_a = _hex(c_kl, 1.0) if _lum(c_kl) > 0.06 else "#1E293B"
+        col_b = _hex(c_kr, 1.0) if _lum(c_kr) > 0.06 else "#1E293B"
         for i in range(n_wf):
             bi = int((i + self._wave_scroll) % 16)
             bv = bars[bi] if bi < len(bars) else 0.2

@@ -32,7 +32,7 @@ from sim3d import Sim3D
 from wallpaper_widget import WallpaperWidget
 
 APP_NAME = "ZETICUZ AI RGB SYNC"
-APP_VERSION = "1.2"
+APP_VERSION = "1.2.1"
 IPC_PORT = 47829
 
 if getattr(sys, "frozen", False):
@@ -432,46 +432,133 @@ def _pt_in_poly(x, y, poly):
 
 
 class Laptop3DCanvas(tk.Canvas):
-    """Realistic perspective 3D Alienware 17 R3 (ZETICUZ branded) with clickable live-lit zones."""
-    W, H = 520, 300
+    """Steady, zero-lag Alienware 17 R3 11-zone interactive chassis matching exact hardware light positions."""
+    W, H = 520, 290
 
     def __init__(self, parent, on_zone_click):
-        super().__init__(parent, width=self.W, height=self.H, bg="#05060A", highlightthickness=0, cursor="hand2")
+        super().__init__(parent, width=self.W, height=self.H, bg="#070A0F", highlightthickness=0, cursor="hand2")
         self.on_zone_click = on_zone_click
-        self.sim = Sim3D(str(asset_path("assets/ze_logo.png")))
         self.selected_label = "KB Mid"
-        self.zone_items = {}
+        self.zone_items: dict[str, int] = {}
         self.extra = None
-        self._img = None
-        self._last = 0.0
-        self._t0 = time.perf_counter()
-        self._item = self.create_image(0, 0, anchor="nw")
-        self.bind("<Button-1>", self._click)
+        self._logo_img = None
+        self._draw_steady_17r3()
 
-    def _click(self, e):
-        for name in ("Power", "Pad", "Logo", "Lid", "KB Mid", "KB Left", "KB Right", "Numpad", "Macro", "L-Strip", "R-Strip"):
-            poly = self.sim.polys.get(name)
-            if poly and _pt_in_poly(e.x, e.y, poly):
-                self.on_zone_click(name)
-                return
+    def _draw_steady_17r3(self):
+        # Subtle studio grid
+        for x in range(0, 560, 26):
+            self.create_line(x, 0, x, 310, fill="#0D131A", width=1)
+        for y in range(0, 310, 26):
+            self.create_line(0, y, 560, y, fill="#0D131A", width=1)
+
+        # --- Angular Chamfered Alienware 17 R3 Lid & Display Bezel (Steady!) ---
+        self.create_polygon(
+            96, 12, 260, 6, 424, 12, 434, 126, 86, 126,
+            fill="#141922", outline="#2A3444", width=2
+        )
+        # Inner matte display screen
+        self.create_polygon(
+            106, 20, 414, 20, 420, 108, 100, 108,
+            fill="#070A10", outline="#1D2634", width=1
+        )
+        # ZETICUZ Logo centered on screen
+        lp = asset_path("assets/ze_logo.png")
+        if lp.exists():
+            try:
+                im = Image.open(lp).convert("RGBA").resize((46, 46), Image.LANCZOS)
+                self._logo_img = ImageTk.PhotoImage(im)
+                self.create_image(260, 52, image=self._logo_img)
+            except Exception:
+                pass
+        self.create_text(260, 86, text="ZETICUZ  AI RGB SYNC", fill="#CBD5E1", font=("Consolas", 9, "bold"))
+        self.create_text(260, 99, text="ALIENWARE 17 R3 · 11 HARDWARE ZONES", fill="#475569", font=("Consolas", 7, "bold"))
+
+        # Clickable Lid Alienhead badge (top-center bevel)
+        self.zone_items["Lid"] = self.create_polygon(
+            260, 9, 270, 14, 267, 23, 260, 26, 253, 23, 250, 14,
+            fill=ACCENT_EMERALD, outline="#FFFFFF", width=1, tags=("zone_Lid",)
+        )
+
+        # Clickable ALIENWARE Hinge Logo (exact lower bezel position!)
+        self.zone_items["Logo"] = self.create_rectangle(
+            210, 112, 310, 121, fill=ACCENT_EMERALD, outline="#070A0F", width=1, tags=("zone_Logo",)
+        )
+        self.create_text(260, 116, text="ALIENWARE", fill="#06080A", font=("Consolas", 7, "bold"), tags=("zone_Logo",))
+
+        # --- Lower Matte-Black Deck (Exact Alienware 17 R3 Silhouette!) ---
+        self.create_polygon(
+            84, 128, 436, 128, 492, 258, 28, 258,
+            fill="#121720", outline="#283344", width=2
+        )
+        # Front tapered chassis lip
+        self.create_polygon(
+            28, 258, 492, 258, 482, 272, 38, 272,
+            fill="#0B0E14", outline="#202A38", width=1
+        )
+
+        # Clickable Alienhead Power Button (centered above keyboard deck!)
+        self.zone_items["Power"] = self.create_polygon(
+            260, 131, 271, 136, 268, 145, 260, 148, 252, 145, 249, 136,
+            fill=ACCENT_EMERALD, outline="#FFFFFF", width=1, tags=("zone_Power",)
+        )
+        self.create_text(294, 139, text="POWER", fill="#94A3B8", font=("Consolas", 7, "bold"))
+
+        # Recessed Keyboard Well
+        self.create_polygon(
+            84, 151, 436, 151, 460, 207, 60, 207,
+            fill="#070A0F", outline="#1E2836", width=1
+        )
+
+        # 5 Clickable Keyboard Zones (Macro, KB Left, KB Mid, KB Right, Numpad)
+        self.zone_items["Macro"]    = self.create_polygon(88, 154, 116, 154, 102, 204, 66, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_Macro",))
+        self.zone_items["KB Left"]  = self.create_polygon(120, 154, 198, 154, 190, 204, 106, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_KB Left",))
+        self.zone_items["KB Mid"]   = self.create_polygon(202, 154, 282, 154, 280, 204, 194, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_KB Mid",))
+        self.zone_items["KB Right"] = self.create_polygon(286, 154, 362, 154, 370, 204, 284, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_KB Right",))
+        self.zone_items["Numpad"]   = self.create_polygon(366, 154, 432, 154, 454, 204, 374, 204, fill=ACCENT_EMERALD, outline="#070A0F", width=2, tags=("zone_Numpad",))
+
+        for (tx, ty, txt, tag) in (
+            (92, 179, "M", "zone_Macro"),
+            (153, 179, "KB LEFT", "zone_KB Left"),
+            (239, 179, "KB MID", "zone_KB Mid"),
+            (325, 179, "KB RIGHT", "zone_KB Right"),
+            (408, 179, "NUM", "zone_Numpad"),
+        ):
+            self.create_text(tx, ty, text=txt, fill="#06080A", font=("Segoe UI", 8, "bold"), tags=(tag,))
+
+        # Clickable Touchpad (Main Bass Core — centered below KB Mid!)
+        self.zone_items["Pad"] = self.create_polygon(
+            194, 213, 326, 213, 332, 248, 188, 248,
+            fill=ACCENT_EMERALD, outline="#FFFFFF", width=1, tags=("zone_Pad",)
+        )
+        self.create_text(260, 230, text="TOUCHPAD (BASS)", fill="#06080A", font=("Segoe UI", 7, "bold"), tags=("zone_Pad",))
+
+        # Exact Alienware 17 R3 Twin Front-Lip Tron Strips (L-Strip left front, R-Strip right front!)
+        self.zone_items["L-Strip"] = self.create_polygon(
+            42, 262, 202, 262, 206, 269, 46, 269,
+            fill=ACCENT_CYAN, outline="#070A0F", width=1, tags=("zone_L-Strip",)
+        )
+        self.zone_items["R-Strip"] = self.create_polygon(
+            318, 262, 478, 262, 474, 269, 314, 269,
+            fill=ACCENT_CYAN, outline="#070A0F", width=1, tags=("zone_R-Strip",)
+        )
+        self.create_text(124, 281, text="LOWER LEFT STRIP", fill="#64748B", font=("Consolas", 7, "bold"))
+        self.create_text(396, 281, text="LOWER RIGHT STRIP", fill="#64748B", font=("Consolas", 7, "bold"))
+
+        for zlabel in self.zone_items:
+            self.tag_bind(f"zone_{zlabel}", "<Button-1>", lambda e, lbl=zlabel: self.on_zone_click(lbl))
 
     def update_colors(self, zones, colors, selected_label, overrides):
-        now = time.perf_counter()
-        if now - self._last < 0.075:
-            return
-        self._last = now
         self.selected_label = selected_label
-        col = {z["label"]: c for z, c in zip(zones, colors)}
-        bars, bass = (self.extra() if self.extra else (None, 0.0))
-        w = max(300, self.winfo_width())
-        h = max(180, self.winfo_height())
-        try:
-            im = self.sim.render(w, h, col, t=now - self._t0, bars=bars, bass=bass, selected=selected_label, overrides=overrides)
-            self._img = ImageTk.PhotoImage(im)
-            self.itemconfigure(self._item, image=self._img)
-        except Exception:
-            pass
-
+        for z, col in zip(zones, colors):
+            lbl = z["label"]
+            item = self.zone_items.get(lbl)
+            if item is not None:
+                hx = rgb_to_hex(col)
+                is_sel = (lbl == selected_label)
+                is_ov = (lbl in overrides)
+                outline = "#FFFFFF" if is_sel else ("#F43F5E" if is_ov else "#070A0F")
+                width = 3 if is_sel else (2 if is_ov else 1)
+                self.itemconfigure(item, fill=hx, outline=outline, width=width)
 
 class AlienRGBSpectreApp(ctk.CTk):
     def __init__(self, start_minimized: bool = False):
