@@ -18,10 +18,20 @@ ALIENWARE_17R3_ZONES = [
 ]
 
 DRONE_FORMS = [
-    ("SPINE", {3, 4, 5, 6, 7}), ("TWIN TOWERS", {0, 1, 9, 10}), ("VEE", {0, 2, 4, 8, 10}),
-    ("WINGS", {0, 1, 2, 8, 9, 10}), ("CROSS", {2, 3, 4, 8}), ("FRAME", {0, 1, 4, 9, 10}),
-    ("ARROW LEFT", {0, 1, 2, 3, 4}), ("ARROW RIGHT", {3, 4, 8, 9, 10}), ("CROWN", {2, 5, 6, 7, 8}),
-    ("RING", {1, 2, 3, 8, 9}),
+    ("SPINE",        {3, 4, 5, 6, 7}),
+    ("TWIN TOWERS",  {0, 1, 9, 10}),
+    ("VEE CHEVRON",  {0, 2, 4, 8, 10}),
+    ("WINGS",        {0, 1, 2, 8, 9, 10}),
+    ("CROSS",        {2, 3, 4, 5, 8}),
+    ("HALO FRAME",   {0, 1, 4, 6, 7, 9, 10}),
+    ("ARROW LEFT",   {0, 1, 2, 3, 4}),
+    ("ARROW RIGHT",  {3, 4, 8, 9, 10}),
+    ("CROWN",        {2, 5, 6, 7, 8}),
+    ("LASER BAR",    {1, 2, 3, 8, 9}),
+    ("DIAMOND",      {2, 4, 5, 6, 8}),
+    ("CHECKER ODD",  {1, 3, 5, 7, 9}),
+    ("CHECKER EVEN", {0, 2, 4, 6, 8, 10}),
+    ("BASS CORE",    {4, 5, 6, 7}),
 ]
 
 MUSIC_STYLES = [
@@ -890,7 +900,7 @@ class EffectRenderer:
                     self._cur_set = set(on)
                     for i in off + (3, 5, 6, 7):
                         self._ztau[i] = 0.035
-                        self._zenv[i] *= 0.10
+                        self._zenv[i] = 0.0
                     for k, i in enumerate(on):
                         self._zenv[i] = max(self._zenv[i], 1.0 - 0.10 * k)
                         self._ztau[i] = 0.20 if kick_hit else 0.13
@@ -905,30 +915,39 @@ class EffectRenderer:
                                 self._zenv[i] = 1.0
                                 self._ztau[i] = 0.18
                                 self._zhue[i] = self._sd_hue
+                # Vocal melody softly bridges KB Mid (idx 3) without leaking into the off side
+                if vocal_lvl > 0.42:
+                    self._zenv[3] = max(self._zenv[3], min(0.88, (vocal_lvl - 0.35) * 1.4))
+                    self._ztau[3] = 0.12
+                    self._zhue[3] = (self._sd_hue + 0.33 + pitch * 0.25) % 1.0
                 if hat_hit:
                     zs = (10, 9, 8) if self._last_side > 0 else (0, 1, 2)
                     zz = random.choice(zs)
-                    self._zenv[zz] = max(self._zenv[zz], 0.9)
-                    self._ztau[zz] = 0.07
+                    self._zenv[zz] = max(self._zenv[zz], 0.95)
+                    self._ztau[zz] = 0.08
                     self._zhue[zz] = (self._sd_hue + 0.5) % 1.0
             else:
                 if kick_hit:
-                    if section == "DROP" and random.random() < 0.5:
-                        self._form_idx = random.randrange(len(DRONE_FORMS))
+                    if section == "DROP":
+                        pool = [1, 2, 3, 4, 5, 10, 11, 12]
+                        self._form_idx = random.choice([p for p in pool if p != self._form_idx] or pool)
+                    elif section == "VERSE":
+                        pool = [0, 8, 9, 10, 13]
+                        self._form_idx = random.choice([p for p in pool if p != self._form_idx] or pool)
                     else:
                         self._form_idx = (self._form_idx + 1) % len(DRONE_FORMS)
                     name, zset = DRONE_FORMS[self._form_idx]
                     self.active_flow_name = "DRONE: " + name
                     self._cur_set = set(zset)
-                    self._sd_hue = (self._sd_hue + 0.173) % 1.0
+                    self._sd_hue = (self._sd_hue + random.uniform(0.16, 0.34)) % 1.0
                     for i in range(nzs):
                         if i in zset:
                             self._zenv[i] = 1.0
-                            self._ztau[i] = period * 0.55
-                            self._zhue[i] = (self._sd_hue + 0.02 * (i % 3)) % 1.0
+                            self._ztau[i] = max(0.24, period * 0.72)
+                            self._zhue[i] = (self._sd_hue + 0.04 * (i % 3) + pitch * 0.12) % 1.0
                         else:
-                            self._ztau[i] = 0.05
-                            self._zenv[i] *= 0.10
+                            self._ztau[i] = 0.03
+                            self._zenv[i] = 0.0
                 elif snare_hit:
                     self._sd_hue = (self._sd_hue + 0.5) % 1.0
                     for i in self._cur_set:

@@ -1155,6 +1155,8 @@ class AlienRGBSpectreApp(ctk.CTk):
         style_grid.grid_columnconfigure(1, weight=1, uniform="ms")
 
         descs = {
+            "stereo_dance":    "True Left/Right stereo jump dancing — lights ONLY the active side (opposite side cuts dark) + Touchpad main bass & vocal mid bridge",
+            "drone_show":      "14 geometric China drone-show light formations morphing on every beat (Wings, Vee, Crown, Diamond, Arrows, Checker) with hard-cut contrast",
             "cinematic_lava":  "SignalRGB-style liquid RGB lava flow + random beat color morphs + 7 auto-switching tempo animations + Power Button beat heart",
             "smart_orchestra": "Dedicated instrument zones + silk underglow: Kick=Power/Logo/Lid | Bass=Left KB | Vocal Pitch=Mid KB | Snare=Right/Numpad | Hats=Strips",
             "piano_pitch":     "Melody pitch spotlight physically walks left <-> right across keyboard notes while Kick pulses Power/Center & Hats sparkle Edges",
