@@ -1,0 +1,11 @@
+﻿=== ZETICUZ AI RGB SYNC v1.1.0 Install & Cleanup (12/31/2026 18:03:58) ===
+Installing D:\AlienRGBStudio\installer\ZETICUZ-AI-RGB-SYNC-Setup-v1.1.0.exe ...
+Installer ExitCode: 0
+Removing Alienware Command Center...
+Found AWCC: Alienware Command Center ({34D90D8B-A2AB-47C3-97CB-363D9923C5E7})
+msiexec /x {34D90D8B-A2AB-47C3-97CB-363D9923C5E7} ExitCode: 0
+Found AWCC: Alienware Command Center (InstallShield_{34D90D8B-A2AB-47C3-97CB-363D9923C5E7})
+Cleaned temporary dev files in D:\AlienRGBStudio
+Installed EXE verified: C:\Program Files\ZETICUZ AI RGB SYNC\ZETICUZ-AI-RGB-SYNC.exe
+Launched installed app!
+=== DONE ===

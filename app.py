@@ -32,7 +32,7 @@ from sim3d import Sim3D
 from wallpaper_widget import WallpaperWidget
 
 APP_NAME = "ZETICUZ AI RGB SYNC"
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 IPC_PORT = 47829
 
 if getattr(sys, "frozen", False):
@@ -1468,10 +1468,12 @@ class AlienRGBSpectreApp(ctk.CTk):
     def _wall_state(self):
         cols = self.engine.current_colors
         zl = self.engine.zones
+        st = self.engine.audio.get_synced_snapshot(advance=False)
         return {
             "colors": {z["label"]: c for z, c in zip(zl, cols)},
-            "bars": list(self.engine.audio.bars_16),
-            "bass": float(self.engine.audio.kick),
+            "bars": list(st.get("bars_16", self.engine.audio.bars_16)),
+            "bass": float(st.get("kick", self.engine.audio.kick)),
+            "stems": st,
         }
 
     def _set_wallpaper_widget_on(self):
@@ -1497,7 +1499,7 @@ class AlienRGBSpectreApp(ctk.CTk):
         wc = ctk.CTkFrame(wrap, fg_color=BG_CARD, corner_radius=10, border_width=1, border_color=BORDER_DIM)
         wc.pack(fill="x", pady=(0, 12))
         self.wall_var = ctk.BooleanVar(value=bool(self.cfg.get("wallpaper_enabled")))
-        ctk.CTkSwitch(wc, text="Show live 3D ZETICUZ laptop simulator as my desktop wallpaper (matches keyboard lights + music)",
+        ctk.CTkSwitch(wc, text="Live 60 FPS DJ Club Stage & Alienware 17 R3 Desktop Wallpaper (spinning decks, bass speakers, lasers & DJ playlist)",
                       variable=self.wall_var, progress_color="#E11D48", command=self.on_wallpaper_toggle).pack(anchor="w", padx=14, pady=12)
 
         ctk.CTkLabel(wrap, text="PRO EQUALIZER (SYSTEM-WIDE VIA EQUALIZER APO · WORKS ON BLUETOOTH SPEAKERS)", font=("Consolas", 11, "bold"), text_color="#F43F5E").pack(anchor="w", pady=(2, 4))
