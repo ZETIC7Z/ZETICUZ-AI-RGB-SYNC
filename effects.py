@@ -927,7 +927,8 @@ class EffectRenderer:
                             self._ztau[i] = period * 0.55
                             self._zhue[i] = (self._sd_hue + 0.02 * (i % 3)) % 1.0
                         else:
-                            self._ztau[i] = 0.07
+                            self._ztau[i] = 0.05
+                            self._zenv[i] *= 0.10
                 elif snare_hit:
                     self._sd_hue = (self._sd_hue + 0.5) % 1.0
                     for i in self._cur_set:
